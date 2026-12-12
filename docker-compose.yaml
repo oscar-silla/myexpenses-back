@@ -1,0 +1,25 @@
+# PostgreSQL local para desarrollo de MyExpenses.
+# Imagen: PostgreSQL 18 (última major estable con varias minors publicadas; 19.0 es demasiado reciente).
+# Variables compartidas con la app (bootstrap/application.properties): DB_USER, DB_PASSWORD.
+services:
+  postgres:
+    image: postgres:18.7
+    container_name: myexpenses-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: myexpenses
+      POSTGRES_USER: ${DB_USER:-myexpenses}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-myexpenses}
+    ports:
+      - "5432:5432"
+    volumes:
+      # PostgreSQL 18+ espera el volumen en /var/lib/postgresql (no en /var/lib/postgresql/data)
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
