@@ -22,3 +22,13 @@ Se cargan automáticamente desde `.claude/rules/`:
 - `05-design-principles.md` – SOLID, Strategy, factories
 
 El planner debe diseñar cumpliéndolas; el developer las aplica y el tester verifica que no se violan (p. ej. que `application` no dependa de `infrastructure`).
+
+## Estado del esqueleto y comandos
+Multi-módulo Maven: `domain`, `application`, `infrastructure/{adapter-in-rest,adapter-out-persistence}`, `bootstrap`.
+- Build y tests completos (sin PostgreSQL): `./mvnw clean verify`
+- Arranque sin BD: `./mvnw install -DskipTests` y `java -jar bootstrap/target/bootstrap-0.0.1-SNAPSHOT.jar --spring.profiles.active=nodb`; comprobar `GET /api/v1/ping`. Con BD usar `DB_URL`, `DB_USER`, `DB_PASSWORD`.
+- No usar `spring-boot:run` desde la raíz con `-am`; usar `-pl bootstrap`.
+- Rutas de test por módulo (`<módulo>/src/test/...`). Las reglas de arquitectura se verifican con maven-enforcer (poms de `domain` y `application`) y ArchUnit (`bootstrap/src/test/.../architecture`).
+- Con varios agentes en paralelo no usar `clean` y limitar los builds con `-pl`.
+- `application` no usa `@Service`: casos de uso y servicios llevan `@UseCase` / `@ApplicationService`.
+- Pendiente: estrategia de transacciones (application no puede usar `@Transactional`) y Testcontainers para persistencia.

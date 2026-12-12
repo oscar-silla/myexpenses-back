@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: MyExpenses API
+  version: 0.0.1
+servers:
+  - url: /
+tags:
+  - name: Ping
+    description: Health check of the API
+paths:
+  /api/v1/ping:
+    get:
+      tags:
+        - Ping
+      operationId: ping
+      summary: Ping the API
+      responses:
+        '200':
+          description: The API is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PingResponse'
+components:
+  schemas:
+    PingResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - UP
