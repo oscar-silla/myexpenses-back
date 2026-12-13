@@ -7,15 +7,11 @@ import com.myexpenses.monolith.domain.transaction.Transaction;
 import com.myexpenses.monolith.domain.transaction.TransactionFactory;
 import com.myexpenses.monolith.domain.transaction.TransactionId;
 import com.myexpenses.monolith.infrastructure.persistence.entity.TransactionEntity;
-import java.time.Clock;
 import java.util.Currency;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TransactionEntityMapper {
-
-    /** The clock is irrelevant for restore(); it is only required by the factory constructor. */
-    private final TransactionFactory factory = new TransactionFactory(Clock.systemUTC());
 
     public TransactionEntity toEntity(Transaction tx) {
         TransactionEntity e = new TransactionEntity();
@@ -31,7 +27,7 @@ public class TransactionEntityMapper {
     }
 
     public Transaction toDomain(TransactionEntity e) {
-        return factory.restore(
+        return TransactionFactory.restore(
                 new TransactionId(e.getId()),
                 e.getType(),
                 new Money(e.getAmount(), Currency.getInstance(e.getCurrency().trim())),

@@ -39,7 +39,8 @@ public class TransactionFactory {
                 Instant.now(clock));
     }
 
-    public Transaction restore(
+    /** Reconstruye una transaccion persistida; no genera id ni fechas. */
+    public static Transaction restore(
             TransactionId id,
             TransactionType type,
             Money amount,

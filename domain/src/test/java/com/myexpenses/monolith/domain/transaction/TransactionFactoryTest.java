@@ -95,11 +95,25 @@ class TransactionFactoryTest {
         TransactionId id = TransactionId.newId();
         Instant created = Instant.parse("2001-01-01T00:00:00Z");
         LocalDate date = LocalDate.of(2001, 1, 2);
-        Transaction t = factory.restore(id, TransactionType.EXPENSE, eur("3"), new CategoryCode("FOOD"),
+        Transaction t = TransactionFactory.restore(id, TransactionType.EXPENSE, eur("3"), new CategoryCode("FOOD"),
                 new Description("old"), date, created);
         assertThat(t.id()).isEqualTo(id);
         assertThat(t.date()).isEqualTo(date);
         assertThat(t.createdAt()).isEqualTo(created);
+    }
+
+    @Test
+    void restoreIsStaticAndIndependentOfClock() {
+        // El Clock del factory de test es NOW (2026-03-15); restore no debe usarlo ni necesita instancia.
+        Instant created = Instant.parse("2001-01-01T00:00:00Z");
+        LocalDate date = LocalDate.of(2001, 1, 2);
+        TransactionId id = TransactionId.newId();
+        Transaction t = TransactionFactory.restore(id, TransactionType.EXPENSE, eur("3"), new CategoryCode("FOOD"),
+                new Description("old"), date, created);
+        assertThat(t.id()).isEqualTo(id);
+        assertThat(t.date()).isEqualTo(date);
+        assertThat(t.createdAt()).isEqualTo(created).isNotEqualTo(NOW);
+        assertThat(t.date()).isNotEqualTo(LocalDate.of(2026, 3, 15));
     }
 
     @Test
