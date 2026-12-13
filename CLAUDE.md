@@ -33,4 +33,6 @@ Multi-módulo Maven: `domain`, `application`, `infrastructure/{adapter-in-rest,a
 - `application` no usa `@Service`: casos de uso y servicios llevan `@UseCase` / `@ApplicationService`.
 - Transacciones: `@Transactional` en el `@UseCase` solo si encadena varias escrituras (única dependencia Spring en application: `spring-tx`); updates/deletes aislados, en el adaptador de persistencia. Detalle en `02-application-layer.md`.
 - Puertos de persistencia con sufijo `PersistencePort` (no `RepositoryPort`).
-- Pendiente: Testcontainers para persistencia.
+- Tests de BD con Testcontainers (`postgres:18.7`, `@Testcontainers(disabledWithoutDocker = true)`: sin Docker se saltan). Nombrar las clases `*Test`: Surefire no recoge `*IT`.
+- Perfil `nodb`: los adaptadores JPA llevan `@Profile("!nodb")` y `NoDatabaseConfig` registra puertos stub; solo `/ping` responde. Perfil `demo`: carga `db/demo` (datos de diciembre 2026).
+- Los records de entrada/salida de los casos de uso van en `application.in.model` (no en `in.port`, lo prohíbe ArchUnit).
