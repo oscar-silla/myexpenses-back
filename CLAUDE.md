@@ -31,4 +31,6 @@ Multi-módulo Maven: `domain`, `application`, `infrastructure/{adapter-in-rest,a
 - Rutas de test por módulo (`<módulo>/src/test/...`). Las reglas de arquitectura se verifican con maven-enforcer (poms de `domain` y `application`) y ArchUnit (`bootstrap/src/test/.../architecture`).
 - Con varios agentes en paralelo no usar `clean` y limitar los builds con `-pl`.
 - `application` no usa `@Service`: casos de uso y servicios llevan `@UseCase` / `@ApplicationService`.
-- Pendiente: estrategia de transacciones (application no puede usar `@Transactional`) y Testcontainers para persistencia.
+- Transacciones: `@Transactional` en el `@UseCase` solo si encadena varias escrituras (única dependencia Spring en application: `spring-tx`); updates/deletes aislados, en el adaptador de persistencia. Detalle en `02-application-layer.md`.
+- Puertos de persistencia con sufijo `PersistencePort` (no `RepositoryPort`).
+- Pendiente: Testcontainers para persistencia.
