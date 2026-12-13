@@ -1,6 +1,7 @@
 package com.myexpenses.monolith.infrastructure.rest.controller;
 
 import com.myexpenses.monolith.application.in.port.ListCategoriesInputPort;
+import com.myexpenses.monolith.domain.category.CategoryCatalog;
 import com.myexpenses.monolith.infrastructure.rest.api.CategoriesApi;
 import com.myexpenses.monolith.infrastructure.rest.dto.CategoryListResponse;
 import com.myexpenses.monolith.infrastructure.rest.dto.TransactionType;
@@ -23,6 +24,10 @@ public class CategoryController implements CategoriesApi {
 	@Override
 	public ResponseEntity<CategoryListResponse> listCategories(TransactionType type) {
 		log.info("Listing categories type={}", type);
-		return ResponseEntity.ok(mapper.toResponse(listCategories.listCategories(), typeMapper.toDomainOptional(type)));
+		CategoryCatalog catalog = listCategories.listCategories();
+		CategoryListResponse response = typeMapper.toDomainOptional(type)
+				.map(domainType -> mapper.toResponse(catalog, domainType))
+				.orElseGet(() -> mapper.toResponse(catalog));
+		return ResponseEntity.ok(response);
 	}
 }

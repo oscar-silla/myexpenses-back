@@ -9,7 +9,6 @@ import com.myexpenses.monolith.domain.transaction.TransactionType;
 import com.myexpenses.monolith.infrastructure.persistence.entity.TransactionEntity;
 import com.myexpenses.monolith.infrastructure.persistence.mapper.TransactionEntityMapper;
 import com.myexpenses.monolith.infrastructure.persistence.repository.TransactionJpaRepository;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -43,14 +42,27 @@ public class JpaTransactionPersistenceAdapter implements TransactionPersistenceP
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<Transaction> findByPeriod(
-            DateRange range, Optional<TransactionType> type, PageQuery pageQuery) {
+    public PageResult<Transaction> findByPeriod(DateRange range, PageQuery pageQuery) {
+        log.debug("Querying transactions from={} to={} page={} size={}",
+                range.from(), range.to(), pageQuery.page(), pageQuery.size());
+        return toPageResult(repository.findByDateBetween(range.from(), range.to(), pageable(pageQuery)), pageQuery);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<Transaction> findByPeriodAndType(
+            DateRange range, TransactionType type, PageQuery pageQuery) {
         log.debug("Querying transactions from={} to={} type={} page={} size={}",
-                range.from(), range.to(), type.orElse(null), pageQuery.page(), pageQuery.size());
-        Pageable pageable = PageRequest.of(pageQuery.page(), pageQuery.size(), ORDER);
-        Page<TransactionEntity> page = type.isPresent()
-                ? repository.findByDateBetweenAndType(range.from(), range.to(), type.get(), pageable)
-                : repository.findByDateBetween(range.from(), range.to(), pageable);
+                range.from(), range.to(), type, pageQuery.page(), pageQuery.size());
+        return toPageResult(
+                repository.findByDateBetweenAndType(range.from(), range.to(), type, pageable(pageQuery)), pageQuery);
+    }
+
+    private Pageable pageable(PageQuery pageQuery) {
+        return PageRequest.of(pageQuery.page(), pageQuery.size(), ORDER);
+    }
+
+    private PageResult<Transaction> toPageResult(Page<TransactionEntity> page, PageQuery pageQuery) {
         return new PageResult<>(
                 page.getContent().stream().map(mapper::toDomain).toList(),
                 pageQuery.page(),

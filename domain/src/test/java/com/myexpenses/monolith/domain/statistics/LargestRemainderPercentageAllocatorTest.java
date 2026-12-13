@@ -58,7 +58,7 @@ class LargestRemainderPercentageAllocatorTest {
         assertThat(r).containsExactly(new BigDecimal("33.34"), new BigDecimal("33.33"), new BigDecimal("33.33"));
         List<BigDecimal> z = new LargestRemainderPercentageAllocator(0).allocate(eur("10", "10", "10"));
         assertThat(sum(z)).isEqualByComparingTo("100");
-        assertThat(z.get(0).scale()).isZero();
+        assertThat(z.getFirst().scale()).isZero();
     }
 
     @Test

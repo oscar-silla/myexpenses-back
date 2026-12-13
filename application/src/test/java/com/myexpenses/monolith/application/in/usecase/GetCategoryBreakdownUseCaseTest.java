@@ -111,7 +111,7 @@ class GetCategoryBreakdownUseCaseTest {
 						Optional.of(TransactionType.EXPENSE)));
 
 		assertThat(r.breakdowns()).hasSize(1);
-		assertThat(r.breakdowns().get(0).type()).isEqualTo(TransactionType.EXPENSE);
+		assertThat(r.breakdowns().getFirst().type()).isEqualTo(TransactionType.EXPENSE);
 		verify(stats, never()).sumByCategory(any(), org.mockito.ArgumentMatchers.eq(TransactionType.INCOME));
 	}
 
@@ -123,9 +123,9 @@ class GetCategoryBreakdownUseCaseTest {
 		CategoryBreakdownResult r = useCase.getBreakdown(new CategoryBreakdownQuery(
 				PeriodQuery.empty(), Optional.of(TransactionType.EXPENSE)));
 
-		CategoryBreakdown b = r.breakdowns().get(0);
+		CategoryBreakdown b = r.breakdowns().getFirst();
 		assertThat(b.shares()).hasSize(1);
-		assertThat(b.shares().get(0).percentage()).isEqualByComparingTo("100.0");
+		assertThat(b.shares().getFirst().percentage()).isEqualByComparingTo("100.0");
 	}
 
 	@Test

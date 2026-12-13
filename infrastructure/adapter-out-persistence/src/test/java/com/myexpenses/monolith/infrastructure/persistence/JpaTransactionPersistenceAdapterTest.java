@@ -14,7 +14,6 @@ import com.myexpenses.monolith.infrastructure.persistence.mapper.TransactionEnti
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,9 +53,9 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         assertThat(saved).isEqualTo(original);
         flushAndClear();
 
-        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(0, 10));
+        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, new PageQuery(0, 10));
         assertThat(page.items()).hasSize(1);
-        Transaction loaded = page.items().get(0);
+        Transaction loaded = page.items().getFirst();
         assertThat(loaded.id().value()).isEqualTo(id);
         assertThat(loaded.type()).isEqualTo(TransactionType.INCOME);
         assertThat(loaded.amount().amount()).isEqualByComparingTo("2650.00");
@@ -111,7 +110,7 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         adapter.save(tx(dayAfter, TransactionType.EXPENSE, "4.00", "HOUSING", "despues", LocalDate.of(2027, 1, 1), BASE));
         flushAndClear();
 
-        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(0, 10));
+        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, new PageQuery(0, 10));
         assertThat(ids(page)).containsExactly(last, first);
         assertThat(page.totalElements()).isEqualTo(2);
     }
@@ -124,10 +123,10 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         flushAndClear();
 
         PageQuery q = new PageQuery(0, 10);
-        assertThat(adapter.findByPeriod(DECEMBER, Optional.empty(), q).totalElements()).isEqualTo(3);
-        PageResult<Transaction> incomes = adapter.findByPeriod(DECEMBER, Optional.of(TransactionType.INCOME), q);
+        assertThat(adapter.findByPeriod(DECEMBER, q).totalElements()).isEqualTo(3);
+        PageResult<Transaction> incomes = adapter.findByPeriodAndType(DECEMBER, TransactionType.INCOME, q);
         assertThat(incomes.items()).hasSize(1).allMatch(t -> t.type() == TransactionType.INCOME);
-        PageResult<Transaction> expenses = adapter.findByPeriod(DECEMBER, Optional.of(TransactionType.EXPENSE), q);
+        PageResult<Transaction> expenses = adapter.findByPeriodAndType(DECEMBER, TransactionType.EXPENSE, q);
         assertThat(expenses.items()).hasSize(2).allMatch(t -> t.type() == TransactionType.EXPENSE);
         assertThat(expenses.totalElements()).isEqualTo(2);
     }
@@ -147,7 +146,7 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         adapter.save(tx(tieHighId, TransactionType.EXPENSE, "1.00", "HOUSING", "empate2", newer, BASE.plusSeconds(120)));
         flushAndClear();
 
-        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(0, 10));
+        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, new PageQuery(0, 10));
         assertThat(ids(page)).containsExactly(tieHighId, tieLowId, newDayLate, newDayEarly, oldDay);
     }
 
@@ -159,18 +158,18 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         }
         flushAndClear();
 
-        PageResult<Transaction> p0 = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(0, 2));
+        PageResult<Transaction> p0 = adapter.findByPeriod(DECEMBER, new PageQuery(0, 2));
         assertThat(p0.items()).extracting(t -> t.description().value()).containsExactly("t5", "t4");
         assertThat(p0.page()).isZero();
         assertThat(p0.size()).isEqualTo(2);
         assertThat(p0.totalElements()).isEqualTo(5);
         assertThat(p0.totalPages()).isEqualTo(3);
 
-        PageResult<Transaction> p1 = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(1, 2));
+        PageResult<Transaction> p1 = adapter.findByPeriod(DECEMBER, new PageQuery(1, 2));
         assertThat(p1.items()).extracting(t -> t.description().value()).containsExactly("t3", "t2");
         assertThat(p1.page()).isEqualTo(1);
 
-        PageResult<Transaction> p2 = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(2, 2));
+        PageResult<Transaction> p2 = adapter.findByPeriod(DECEMBER, new PageQuery(2, 2));
         assertThat(p2.items()).extracting(t -> t.description().value()).containsExactly("t1");
     }
 
@@ -179,7 +178,7 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "1.00", "HOUSING", "uno", D15, BASE));
         flushAndClear();
 
-        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(5, 3));
+        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, new PageQuery(5, 3));
         assertThat(page.items()).isEmpty();
         assertThat(page.page()).isEqualTo(5);
         assertThat(page.size()).isEqualTo(3);
@@ -189,7 +188,7 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
 
     @Test
     void emptyRangeYieldsEmptyPage() {
-        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, Optional.empty(), new PageQuery(0, 10));
+        PageResult<Transaction> page = adapter.findByPeriod(DECEMBER, new PageQuery(0, 10));
         assertThat(page.items()).isEmpty();
         assertThat(page.totalElements()).isZero();
         assertThat(page.totalPages()).isZero();

@@ -32,7 +32,7 @@ public final class DateRangeFactory {
         if (matching.size() != 1) {
             throw new InvalidPeriodException("unsupported period combination");
         }
-        return matching.get(0).resolve(query, clock);
+        return matching.getFirst().resolve(query, clock);
     }
 
     private static void rejectAmbiguous(PeriodQuery query) {

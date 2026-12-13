@@ -13,7 +13,6 @@ import com.myexpenses.monolith.domain.transaction.Transaction;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,7 +52,12 @@ public class NoDatabaseConfig {
 			}
 
 			@Override
-			public PageResult<Transaction> findByPeriod(DateRange range, Optional<TransactionType> type,
+			public PageResult<Transaction> findByPeriod(DateRange range, PageQuery pageQuery) {
+				throw noDb();
+			}
+
+			@Override
+			public PageResult<Transaction> findByPeriodAndType(DateRange range, TransactionType type,
 					PageQuery pageQuery) {
 				throw noDb();
 			}

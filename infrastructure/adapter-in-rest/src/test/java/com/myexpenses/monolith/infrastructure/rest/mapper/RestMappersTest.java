@@ -79,7 +79,7 @@ class RestMappersTest {
 				List.of(new CategoryShare(Fixtures.groceries(), Money.eur(new BigDecimal("10")), new BigDecimal("100"))));
 		var response = statsMapper.toResponse(
 				new CategoryBreakdownResult(DateRange.ofMonth(YearMonth.of(2026, 12)), List.of(breakdown)));
-		BigDecimal pct = response.getGroups().get(0).getCategories().get(0).getPercentage();
+		BigDecimal pct = response.getGroups().getFirst().getCategories().getFirst().getPercentage();
 		assertThat(pct.scale()).isEqualTo(1);
 		assertThat(pct).isEqualByComparingTo("100.0");
 	}

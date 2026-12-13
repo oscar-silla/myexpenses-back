@@ -3,9 +3,12 @@ package com.myexpenses.monolith.application.in.usecase;
 import static com.myexpenses.monolith.application.in.usecase.UseCaseFixtures.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.myexpenses.monolith.application.common.pagination.PageQuery;
@@ -62,13 +65,15 @@ class ListTransactionsUseCaseTest {
 		DateRange range = DateRange.ofMonth(YearMonth.of(2026, 11));
 		Transaction t1 = tx(TransactionType.EXPENSE, "HOUSING");
 		Transaction t2 = tx(TransactionType.EXPENSE, "LEISURE");
-		when(transactionPort.findByPeriod(range, Optional.of(TransactionType.EXPENSE), pageQuery))
+		when(transactionPort.findByPeriodAndType(range, TransactionType.EXPENSE, pageQuery))
 				.thenReturn(new PageResult<>(List.of(t1, t2), 1, 20, 22));
 
 		TransactionPage result = useCase.list(new ListTransactionsQuery(
 				PeriodQuery.ofMonth(YearMonth.of(2026, 11)), Optional.of(TransactionType.EXPENSE), pageQuery));
 
-		verify(transactionPort).findByPeriod(range, Optional.of(TransactionType.EXPENSE), pageQuery);
+		verify(transactionPort).findByPeriodAndType(range, TransactionType.EXPENSE, pageQuery);
+		verify(transactionPort, never()).findByPeriod(any(), any());
+		verifyNoMoreInteractions(transactionPort);
 		assertThat(result.range()).isEqualTo(range);
 		assertThat(result.page().totalElements()).isEqualTo(22);
 		assertThat(result.page().page()).isEqualTo(1);
@@ -80,7 +85,7 @@ class ListTransactionsUseCaseTest {
 	@Test
 	void byRange() {
 		DateRange range = new DateRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 15));
-		when(transactionPort.findByPeriod(range, Optional.empty(), pageQuery))
+		when(transactionPort.findByPeriod(range, pageQuery))
 				.thenReturn(new PageResult<>(List.of(), 1, 20, 0));
 
 		TransactionPage result = useCase.list(new ListTransactionsQuery(
@@ -88,19 +93,22 @@ class ListTransactionsUseCaseTest {
 
 		assertThat(result.range()).isEqualTo(range);
 		assertThat(result.page().items()).isEmpty();
+		verify(transactionPort, never()).findByPeriodAndType(any(), any(), any());
 	}
 
 	@Test
 	void emptyPeriodUsesCurrentMonthOfClock() {
 		DateRange range = DateRange.ofMonth(YearMonth.of(2026, 12));
-		when(transactionPort.findByPeriod(range, Optional.empty(), pageQuery))
+		when(transactionPort.findByPeriod(range, pageQuery))
 				.thenReturn(new PageResult<>(List.of(), 1, 20, 0));
 
 		TransactionPage result = useCase
 				.list(new ListTransactionsQuery(PeriodQuery.empty(), Optional.empty(), pageQuery));
 
 		assertThat(result.range()).isEqualTo(range);
-		verify(transactionPort).findByPeriod(range, Optional.empty(), pageQuery);
+		verify(transactionPort).findByPeriod(range, pageQuery);
+		verify(transactionPort, never()).findByPeriodAndType(any(), any(), any());
+		verifyNoMoreInteractions(transactionPort);
 	}
 
 	@Test
