@@ -26,7 +26,7 @@ public class PeriodQueryMapper {
 			return null;
 		}
 		try {
-			return YearMonth.parse(yearMonth);
+				return YearMonth.parse(yearMonth);
 		} catch (DateTimeParseException e) {
 			throw new InvalidRequestException("yearMonth", "must have format yyyy-MM");
 		}
