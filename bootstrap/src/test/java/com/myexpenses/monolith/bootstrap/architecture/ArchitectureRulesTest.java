@@ -81,6 +81,9 @@ class ArchitectureRulesTest {
 	@ArchTest
 	static final ArchRule portsWithoutTechnologyInName = ApplicationLayerRules.PORTS_WITHOUT_TECHNOLOGY_IN_NAME;
 
+	@ArchTest
+	static final ArchRule outPortsWithoutRepositorySuffix = ApplicationLayerRules.OUT_PORTS_WITHOUT_REPOSITORY_SUFFIX;
+
 	// 9. Reglas generales
 	@ArchTest
 	static final ArchRule noStandardStreams = GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;

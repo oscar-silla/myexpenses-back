@@ -1,3 +1,3 @@
 package com.myexpenses.monolith.archfixtures.application.out.port;
 
-public interface JpaUserRepositoryPort { }
+public interface CleanPersistencePort { }
