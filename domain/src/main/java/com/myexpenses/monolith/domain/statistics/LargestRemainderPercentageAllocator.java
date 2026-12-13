@@ -4,6 +4,7 @@ import com.myexpenses.monolith.domain.shared.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -30,7 +31,7 @@ public final class LargestRemainderPercentageAllocator implements PercentageAllo
     public List<BigDecimal> allocate(List<Money> amounts) {
         BigDecimal total = amounts.stream().map(Money::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (total.signum() <= 0) {
-            return List.of();
+            return Collections.emptyList();
         }
         BigDecimal units = BigDecimal.valueOf(100).movePointRight(scale);
         int size = amounts.size();
