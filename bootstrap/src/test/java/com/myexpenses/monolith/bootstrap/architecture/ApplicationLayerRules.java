@@ -64,6 +64,10 @@ final class ApplicationLayerRules {
 				}
 			});
 
+	static final ArchRule OUT_PORTS_WITHOUT_REPOSITORY_SUFFIX = classes().that()
+			.resideInAPackage("..application.out.port..").should().haveSimpleNameNotEndingWith("RepositoryPort")
+			.as("out ports should not end with RepositoryPort (use the PersistencePort suffix)");
+
 	static ArchCondition<JavaClass> noDirectDependency(String description,
 			BiPredicate<JavaClass, JavaClass> forbidden) {
 		return new ArchCondition<>("not " + description) {

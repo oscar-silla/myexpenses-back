@@ -33,3 +33,9 @@ build/
 .vscode/
 
 .mvn/maven.config
+
+### Local-only files ###
+# Contains local MCP server config with API keys (already tracked: see note in PR/README)
+.mcp.json
+# Generated planning document
+docs/plans/*.html

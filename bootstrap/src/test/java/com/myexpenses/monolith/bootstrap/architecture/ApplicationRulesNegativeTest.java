@@ -75,9 +75,15 @@ class ApplicationRulesNegativeTest {
 
 	@Test
 	void portsWithTechnologyInNameAreRejected() {
-		assertFlags(ApplicationLayerRules.PORTS_WITHOUT_TECHNOLOGY_IN_NAME, "JpaUserRepositoryPort",
-				"CleanRepositoryPort", "OwnPort");
+		assertFlags(ApplicationLayerRules.PORTS_WITHOUT_TECHNOLOGY_IN_NAME, "JpaUserPersistencePort",
+				"CleanPersistencePort", "OwnPort");
 		assertThat(details(ApplicationLayerRules.PORTS_WITHOUT_TECHNOLOGY_IN_NAME))
 				.anyMatch(d -> d.contains("RestClientPort"));
+	}
+
+	@Test
+	void outPortsWithRepositorySuffixAreRejected() {
+		assertFlags(ApplicationLayerRules.OUT_PORTS_WITHOUT_REPOSITORY_SUFFIX, "LegacyRepositoryPort",
+				"CleanPersistencePort", "JpaUserPersistencePort", "RestClientPort");
 	}
 }
