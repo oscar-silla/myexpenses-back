@@ -77,10 +77,50 @@ curl http://localhost:8080/api/v1/ping     # {"status":"UP"}
 
 ### Arrancar sin base de datos
 
-Si solo quieres probar la API sin PostgreSQL, usa el perfil `nodb` (excluye datasource, JPA y Flyway):
+Si solo quieres probar la API sin PostgreSQL, usa el perfil `nodb` (excluye datasource, JPA y Flyway, y sustituye los puertos de persistencia por stubs que fallan al usarse):
 
 ```bash
 java -jar bootstrap/target/bootstrap-0.0.1-SNAPSHOT.jar --spring.profiles.active=nodb
+```
+
+Con `nodb` solo responde `GET /api/v1/ping`; los endpoints de datos devuelven 500.
+
+### Datos de ejemplo (perfil `demo`)
+
+El perfil `demo` carga, además de las migraciones, datos de ejemplo de diciembre de 2026. Requiere la BD del `docker-compose.yaml` levantada:
+
+```bash
+java -jar bootstrap/target/bootstrap-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
+```
+
+Resultado esperado para `2026-12`: ingresos 3420.00, gastos 1645.80, balance 1774.20.
+
+## API del MVP
+
+Base: `http://localhost:8080/api/v1`. El "hoy" de negocio usa la zona `Europe/Madrid`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/categories` | Catálogo de categorías |
+| GET | `/transactions` | Transacciones del periodo (paginado, filtro opcional `type`) |
+| POST | `/transactions` | Crea una transacción (`date` opcional: por defecto hoy) |
+| GET | `/transactions/summary` | Ingresos, gastos y balance del periodo |
+| GET | `/transactions/by-category` | Totales y porcentajes por categoría |
+
+El periodo se indica con `yearMonth=YYYY-MM` o con `from` + `to` (excluyentes); si se omite, se usa el mes actual.
+
+```bash
+curl http://localhost:8080/api/v1/categories
+
+curl "http://localhost:8080/api/v1/transactions?yearMonth=2026-12&page=0&size=10"
+
+curl -X POST http://localhost:8080/api/v1/transactions \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"EXPENSE","amount":12.50,"categoryCode":"GROCERIES","description":"Compra"}'
+
+curl "http://localhost:8080/api/v1/transactions/summary?yearMonth=2026-12"
+
+curl "http://localhost:8080/api/v1/transactions/by-category?yearMonth=2026-12"
 ```
 
 ## Tests
