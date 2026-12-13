@@ -7,6 +7,12 @@ servers:
 tags:
   - name: Ping
     description: Health check of the API
+  - name: Categories
+    description: Category catalog
+  - name: Transactions
+    description: Income and expense transactions
+  - name: Statistics
+    description: Period statistics over transactions
 paths:
   /api/v1/ping:
     get:
@@ -21,7 +27,251 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PingResponse'
+  /api/v1/categories:
+    get:
+      tags:
+        - Categories
+      operationId: listCategories
+      summary: List the category catalog
+      description: Without type returns all categories ordered by type (INCOME first) and sortOrder.
+      parameters:
+        - $ref: '#/components/parameters/TypeFilter'
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/transactions:
+    post:
+      tags:
+        - Transactions
+      operationId: createTransaction
+      summary: Register a transaction
+      description: If date is omitted, today (Europe/Madrid) is used.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransactionRequest'
+            examples:
+              withoutDate:
+                summary: Without date (registered today)
+                value:
+                  type: INCOME
+                  amount: 620.00
+                  categoryCode: FREELANCE
+                  description: Proyecto web
+              withDate:
+                summary: With date
+                value:
+                  type: EXPENSE
+                  amount: 142.30
+                  categoryCode: GROCERIES
+                  description: Compra Mercadona
+                  date: '2026-12-11'
+      responses:
+        '201':
+          description: Transaction created
+          headers:
+            Location:
+              description: URI of the created transaction
+              schema:
+                type: string
+                example: /api/v1/transactions/5f3c2a8e-6d1b-4b7e-9a51-2f0c7d1e9b40
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags:
+        - Transactions
+      operationId: listTransactions
+      summary: List transactions of a period
+      description: >
+        Period is yearMonth or from+to (mutually exclusive); default is the current month
+        in Europe/Madrid. Order is date desc, createdAt desc, id desc.
+      parameters:
+        - $ref: '#/components/parameters/YearMonth'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/TypeFilter'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page of transactions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/transactions/summary:
+    get:
+      tags:
+        - Statistics
+      operationId: getPeriodSummary
+      summary: Income, expense and balance of a period
+      parameters:
+        - $ref: '#/components/parameters/YearMonth'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Period summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodSummaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/transactions/by-category:
+    get:
+      tags:
+        - Statistics
+      operationId: getCategoryBreakdown
+      summary: Breakdown of a period by category
+      description: Returns income and expense groups unless type restricts it to one.
+      parameters:
+        - $ref: '#/components/parameters/YearMonth'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/TypeFilter'
+      responses:
+        '200':
+          description: Category breakdown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryBreakdownResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
+  parameters:
+    YearMonth:
+      name: yearMonth
+      in: query
+      required: false
+      description: Natural month, e.g. 2026-12. Mutually exclusive with from/to.
+      schema:
+        type: string
+        pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        example: '2026-12'
+    From:
+      name: from
+      in: query
+      required: false
+      description: Inclusive start date. Requires to.
+      schema:
+        type: string
+        format: date
+    To:
+      name: to
+      in: query
+      required: false
+      description: Inclusive end date. Requires from; range max 366 days.
+      schema:
+        type: string
+        format: date
+    TypeFilter:
+      name: type
+      in: query
+      required: false
+      description: Absent means all types.
+      schema:
+        $ref: '#/components/schemas/TransactionType'
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Invalid request (code VALIDATION_ERROR, INVALID_PERIOD, INVALID_AMOUNT or INVALID_DESCRIPTION)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            invalidPeriod:
+              value:
+                type: about:blank
+                title: Invalid period
+                status: 400
+                detail: yearMonth and from/to are mutually exclusive
+                code: INVALID_PERIOD
+                instance: /api/v1/transactions
+            validationError:
+              value:
+                type: about:blank
+                title: Validation error
+                status: 400
+                detail: Request validation failed
+                code: VALIDATION_ERROR
+                instance: /api/v1/transactions
+                errors:
+                  - field: amount
+                    message: must be greater than or equal to 0.01
+    UnprocessableEntity:
+      description: Business rule violated (code CATEGORY_NOT_FOUND)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            categoryNotFound:
+              value:
+                type: about:blank
+                title: Category not found
+                status: 422
+                detail: No EXPENSE category with code SALARY
+                code: CATEGORY_NOT_FOUND
+                instance: /api/v1/transactions
+    InternalError:
+      description: Unexpected error (code INTERNAL_ERROR)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            internalError:
+              value:
+                type: about:blank
+                title: Internal error
+                status: 500
+                code: INTERNAL_ERROR
+                instance: /api/v1/transactions
   schemas:
     PingResponse:
       type: object
@@ -32,3 +282,210 @@ components:
           type: string
           enum:
             - UP
+    TransactionType:
+      type: string
+      enum:
+        - INCOME
+        - EXPENSE
+    CreateTransactionRequest:
+      type: object
+      required:
+        - type
+        - amount
+        - categoryCode
+        - description
+      properties:
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 999999999.99
+        categoryCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+        description:
+          type: string
+          minLength: 1
+          maxLength: 60
+        date:
+          type: string
+          format: date
+          description: If omitted, today (Europe/Madrid).
+    CategoryRef:
+      type: object
+      required: [code, name, color]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+          pattern: '^#[0-9A-F]{6}$'
+    Category:
+      type: object
+      required: [code, name, type, color]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        color:
+          type: string
+          pattern: '^#[0-9A-F]{6}$'
+    CategoryListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    Period:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    TransactionResponse:
+      type: object
+      required: [id, type, amount, signedAmount, currency, description, date, category, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: number
+        signedAmount:
+          type: number
+        currency:
+          type: string
+          example: EUR
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+        createdAt:
+          type: string
+          format: date-time
+    TransactionPageResponse:
+      type: object
+      required: [period, items, page, size, totalElements, totalPages]
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    PeriodSummaryResponse:
+      type: object
+      required: [period, currency, totalIncome, totalExpense, balance]
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        currency:
+          type: string
+          example: EUR
+        totalIncome:
+          type: number
+        totalExpense:
+          type: number
+          description: Positive magnitude.
+        balance:
+          type: number
+          description: Signed (income - expense).
+    CategoryBreakdownItem:
+      type: object
+      required: [code, name, color, amount, percentage]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+          pattern: '^#[0-9A-F]{6}$'
+        amount:
+          type: number
+        percentage:
+          type: number
+          description: One decimal; group sums to 100.0.
+    CategoryBreakdownGroup:
+      type: object
+      required: [type, total, categories]
+      properties:
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        total:
+          type: number
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryBreakdownItem'
+    CategoryBreakdownResponse:
+      type: object
+      required: [period, currency, groups]
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        currency:
+          type: string
+          example: EUR
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryBreakdownGroup'
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details with stable code.
+      required: [status, code]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: Stable error code (VALIDATION_ERROR, INVALID_PERIOD, INVALID_AMOUNT, INVALID_DESCRIPTION, CATEGORY_NOT_FOUND, INTERNAL_ERROR).
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
