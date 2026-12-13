@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -109,7 +110,8 @@ public class RestExceptionHandler {
 		log.warn("HTTP error status={} path={}", status.value(), request.getRequestURI());
 		String code = HttpStatus.resolve(status.value()) != null
 				? HttpStatus.valueOf(status.value()).name() : "HTTP_ERROR";
-		return problem(status, HttpStatus.valueOf(status.value()).getReasonPhrase(), null, code, request, List.of());
+		return problem(status, HttpStatus.valueOf(status.value()).getReasonPhrase(), null, code, request, List.of(),
+				ex.getHeaders());
 	}
 
 	@ExceptionHandler(Exception.class)
@@ -128,13 +130,19 @@ public class RestExceptionHandler {
 
 	private ResponseEntity<Problem> problem(HttpStatusCode status, String title, String detail, String code,
 			HttpServletRequest request, List<FieldError> errors) {
+		return problem(status, title, detail, code, request, errors, HttpHeaders.EMPTY);
+	}
+
+	private ResponseEntity<Problem> problem(HttpStatusCode status, String title, String detail, String code,
+			HttpServletRequest request, List<FieldError> errors, HttpHeaders headers) {
 		Problem body = new Problem(status.value(), code)
 				.type(ABOUT_BLANK)
 				.title(title)
 				.detail(detail)
 				.instance(request.getRequestURI());
 		body.setErrors(errors);
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+		return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.body(body);
 	}
 
 	private List<FieldError> toFieldErrors(ParameterValidationResult result) {

@@ -1,10 +1,12 @@
 package com.myexpenses.monolith.infrastructure.rest.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -58,18 +61,25 @@ class HttpErrorHandlingTest {
 	}
 
 	@Test
-	void methodNotAllowedReturns405Problem() throws Exception {
+	void methodNotAllowedReturns405ProblemWithAllowHeader() throws Exception {
 		mockMvc.perform(delete("/api/v1/transactions"))
 				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().exists(HttpHeaders.ALLOW))
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("GET")))
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("POST")))
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(405))
 				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
 	}
 
 	@Test
-	void methodNotAllowedOnCategories() throws Exception {
+	void methodNotAllowedOnCategoriesReturnsAllowHeader() throws Exception {
 		mockMvc.perform(put("/api/v1/categories"))
 				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().exists(HttpHeaders.ALLOW))
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("GET")))
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(405))
 				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
 	}
 
