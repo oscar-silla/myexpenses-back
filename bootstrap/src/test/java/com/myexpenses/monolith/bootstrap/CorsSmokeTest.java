@@ -1,0 +1,47 @@
+package com.myexpenses.monolith.bootstrap;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("nodb")
+class CorsSmokeTest {
+
+	private static final String FRONT_ORIGIN = "http://localhost:4200";
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Test
+	void frontOriginIsAllowedOnSimpleRequest() throws Exception {
+		mockMvc.perform(get("/api/v1/ping").header(HttpHeaders.ORIGIN, FRONT_ORIGIN))
+				.andExpect(status().isOk())
+				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT_ORIGIN));
+	}
+
+	@Test
+	void preflightFromFrontOriginIsAccepted() throws Exception {
+		mockMvc.perform(options("/api/v1/transactions")
+						.header(HttpHeaders.ORIGIN, FRONT_ORIGIN)
+						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+				.andExpect(status().isOk())
+				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT_ORIGIN));
+	}
+
+	@Test
+	void otherOriginIsRejected() throws Exception {
+		mockMvc.perform(get("/api/v1/ping").header(HttpHeaders.ORIGIN, "http://evil.example"))
+				.andExpect(status().isForbidden());
+	}
+}
