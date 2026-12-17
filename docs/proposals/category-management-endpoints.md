@@ -57,8 +57,10 @@ dos respuestas para pintar una tarjeta.
 ```
 
 - `201` con `Location: /api/v1/categories/EXPENSE/SALUD` y la categoría.
-- El `code` es identidad opaca e inmutable generada por el servidor (p. ej.
-  `C_` + ULID, cabe en el `VARCHAR(32)` actual sin check de formato), no se
+- El `code` es identidad opaca e inmutable generada por el servidor (UUID
+  aleatorio sin guiones, 32 hex, cabe justo en el `VARCHAR(32)` actual sin
+  check de formato; `UUID.randomUUID()` de la librería estándar, sin
+  dependencias nuevas), no se
   deriva del nombre; las semilla conservan sus códigos legibles (`HOUSING`,
   …) y `UNCATEGORIZED` es «Sin categoría». `sortOrder` = máximo del tipo + 1.
   Decisión de Óscar (2026-12-17): identidad opaca y renombrado gratuito,
