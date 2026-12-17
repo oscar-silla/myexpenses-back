@@ -10,6 +10,8 @@ La sesión principal orquesta; no implementa directamente. Flujo por cada funcio
 2. **myexpenses-developer** (sonnet) → implementa una tarea cada vez.
 3. **myexpenses-tester** (sonnet; valorar `model: haiku` en tareas triviales) → tests y ejecución. Si reporta bugs de producción, volver al developer.
 4. **myexpenses-documenter** (sonnet, MCP `atlassian-personal`) → registra el hito en el espacio Confluence `MyExpenses`.
+5. **myexpenses-reviewer** (sonnet) → **obligatorio antes de todo `git push`**. Coordina a `myexpenses-security-reviewer` (seguridad) y `myexpenses-performance-reviewer` (cargas evitables: coste O(n) por operación, amplificación de escritura, N+1, migraciones bloqueantes).
+   Sin hallazgos lo indica (sin vulnerabilidades / sistema optimizado); con hallazgos los lista y la sesión principal pregunta al usuario: abordar elementos concretos (developer/tester y luego revisar el arreglo) o continuar ignorándolos. Tras esa decisión escribe `.claude/.review-passed` (SHA de HEAD) y el hook `.claude/hooks/require-review-before-push.sh` deja pasar el push; cualquier commit posterior exige nueva revisión.
 
 Reglas: el developer no escribe tests ni documenta; el tester solo toca `src/test`; el documenter solo usa `atlassian-personal` y solo escribe en el espacio `MyExpenses`.
 
