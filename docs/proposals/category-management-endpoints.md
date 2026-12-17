@@ -57,13 +57,18 @@ dos respuestas para pintar una tarjeta.
 ```
 
 - `201` con `Location: /api/v1/categories/EXPENSE/SALUD` y la categoría.
-- El `code` lo genera el servidor desde el nombre (mayúsculas, sin acentos,
-  símbolos y espacios a `_`, máx. 32), porque el formulario de Stitch no lo
-  pide; `sortOrder` = máximo del tipo + 1. Sin sufijos de desambiguación:
-  cualquier colisión del código generado es `409`, igual que la del nombre.
+- El `code` es identidad opaca e inmutable generada por el servidor (p. ej.
+  `C_` + ULID, cabe en el `VARCHAR(32)` actual sin check de formato), no se
+  deriva del nombre; las semilla conservan sus códigos legibles (`HOUSING`,
+  …) y `UNCATEGORIZED` es «Sin categoría». `sortOrder` = máximo del tipo + 1.
+  Decisión de Óscar (2026-12-17): identidad opaca y renombrado gratuito,
+  frente a slug mutable con cascada a transacciones.
 - `400 VALIDATION_ERROR` (nombre 1–60, color `^#[0-9A-F]{6}$`, tipo válido).
-- `409 CATEGORY_ALREADY_EXISTS` si choca el único `(type, name)` o el código
-  generado ya existe para ese tipo.
+- `409 CATEGORY_ALREADY_EXISTS` si ya existe una categoría del mismo tipo
+  con el mismo nombre normalizado (minúsculas, sin acentos, espacios
+  colapsados). Regla de negocio en Java (dominio/aplicación) respaldada por
+  único `(type, normalized_name)` en BBDD como red de seguridad ante
+  concurrencia; la comprobación en Java sola tiene condición de carrera.
 
 ### 3. `PATCH /api/v1/categories/{type}/{code}` — modificar
 
@@ -71,13 +76,16 @@ dos respuestas para pintar una tarjeta.
 { "name": "Alimentación y hogar", "color": "#C85A42" }
 ```
 
-- Solo nombre y color. `code` y `type` son la PK y la FK de las
-  transacciones: cambiar el tipo (el prototipo de Stitch lo permite) dejaría
-  las transacciones apuntando a una categoría de otro tipo. Recomendación:
-  tipo inmutable; si se quiere mover, crear la nueva y borrar la antigua
-  (con la reasignación del punto 4).
+- Solo nombre y color. `code` y `type` son inmutables: el `code` es
+  identidad opaca, así que renombrar es un `UPDATE` de una fila y no toca
+  transacciones (renombrar «Salud» a «Gastos Médicos» libera el nombre y
+  crear «Salud» después es válido). Cambiar el tipo (el prototipo de Stitch
+  lo permite) dejaría las transacciones apuntando a una categoría de otro
+  tipo: tipo inmutable; si se quiere mover, crear la nueva y borrar la
+  antigua (con la reasignación del punto 4).
 - `200` con la categoría actualizada; `409 CATEGORY_ALREADY_EXISTS` si el
-  nuevo nombre ya existe en ese tipo.
+  nuevo nombre normalizado ya pertenece a otra categoría de ese tipo.
+  Renombrar a una variante del propio nombre («Salud» → «salud») es válido.
 
 ### 4. `DELETE /api/v1/categories/{type}/{code}` — eliminar
 
@@ -101,15 +109,18 @@ siempre con la lista completa.
   `UpdateCategoryRequest`; campos `transactionCount`, `total`, `currency` en
   `Category`; códigos de error nuevos `CATEGORY_ALREADY_EXISTS` y
   `CATEGORY_PROTECTED` en `Problem`.
-- **Dominio**: invariantes de nombre (1–60, sin blancos extremos) y generación
-  de `CategoryCode` desde el nombre; excepción de duplicado y de categoría
-  protegida.
+- **Dominio**: invariantes de nombre (1–60, sin blancos extremos),
+  normalización de nombre como regla de negocio de unicidad por tipo y
+  `CategoryCode` como identificador opaco (semilla legible o generado);
+  excepción de duplicado y de categoría protegida.
 - **Aplicación**: casos de uso crear/modificar/eliminar y ampliación del
   listado con uso; puerto de salida con `save`, `update`, `delete` y
   reasignación de transacciones.
-- **Persistencia**: migración V4 (semilla «Sin categoría»), consultas de uso
-  por periodo con `LEFT JOIN` para incluir ceros, y borrado transaccional con
-  reasignación previa.
+- **Persistencia**: migración V4 (columna `normalized_name` rellena para
+  semilla y «Sin categoría», único `(type, normalized_name)` sustituyendo al
+  `(type, name)`, semilla «Sin categoría»), consultas de uso por periodo con
+  `LEFT JOIN` para incluir ceros, y borrado transaccional con reasignación
+  previa. Sin tocar PK ni FK compuesta.
 - **REST**: `CategoryController` implementa las operaciones generadas desde
   el OpenAPI, como ya hace con `listCategories`.
 
@@ -123,4 +134,7 @@ siempre con la lista completa.
    porque el MVP no tenía recursos direccionables; con `{type}/{code}` en la
    ruta, lo idiomático sería `404 CATEGORY_NOT_FOUND`. Hay que decidir si se
    cambia el mapeo solo para estas operaciones.
-4. ¿El `code` lo genera siempre el servidor o se acepta opcional en el POST?
+4. ~~¿El `code` lo genera siempre el servidor o se acepta opcional en el
+   POST?~~ Resuelta el 2026-12-17: identidad opaca generada por el servidor,
+   nunca derivada del nombre ni aceptada del cliente; unicidad por nombre
+   normalizado + tipo como regla de negocio, con único en BBDD de respaldo.
