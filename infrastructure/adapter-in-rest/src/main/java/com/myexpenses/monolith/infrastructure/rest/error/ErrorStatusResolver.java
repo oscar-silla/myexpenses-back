@@ -17,7 +17,7 @@ public class ErrorStatusResolver {
 		statusByKind.put(ErrorKind.VALIDATION, HttpStatus.BAD_REQUEST);
 		statusByKind.put(ErrorKind.NOT_FOUND, HttpStatus.NOT_FOUND);
 		statusByKind.put(ErrorKind.CONFLICT, HttpStatus.CONFLICT);
-		statusByKind.put(ErrorKind.BUSINESS_RULE, HttpStatus.UNPROCESSABLE_CONTENT);
+		statusByKind.put(ErrorKind.BUSINESS_RULE, HttpStatus.BAD_REQUEST);
 	}
 
 	public HttpStatus resolve(DomainException exception) {

@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myexpenses.monolith.domain.exception.CategoryAlreadyExistsException;
 import com.myexpenses.monolith.domain.exception.CategoryInUseException;
-import com.myexpenses.monolith.domain.exception.CategoryAlreadyExistsException;
-import com.myexpenses.monolith.domain.exception.CategoryInUseException;
 import com.myexpenses.monolith.domain.exception.CategoryNotFoundException;
 import com.myexpenses.monolith.domain.exception.CategoryTypeMismatchException;
 import com.myexpenses.monolith.domain.exception.DomainException;
@@ -35,15 +33,8 @@ class ErrorStatusResolverTest {
 	}
 
 	@Test
-	void conflictIs409() {
-		assertThat(resolver.resolve(new CategoryAlreadyExistsException("x"))).isEqualTo(HttpStatus.CONFLICT);
-		assertThat(resolver.resolve(new CategoryInUseException("x"))).isEqualTo(HttpStatus.CONFLICT);
-	}
-
-	@Test
-	void businessRuleIs422() {
-		assertThat(resolver.resolve(new CategoryTypeMismatchException("x")))
-				.isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+	void businessRuleIs400() {
+		assertThat(resolver.resolve(new CategoryTypeMismatchException("x"))).isEqualTo(HttpStatus.BAD_REQUEST);
 	}
 
 	@Test

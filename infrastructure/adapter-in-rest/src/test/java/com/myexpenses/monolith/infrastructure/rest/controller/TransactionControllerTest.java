@@ -28,6 +28,7 @@ import com.myexpenses.monolith.application.in.model.TransactionView;
 import com.myexpenses.monolith.application.in.port.CreateTransactionInputPort;
 import com.myexpenses.monolith.application.in.port.ListTransactionsInputPort;
 import com.myexpenses.monolith.domain.exception.CategoryNotFoundException;
+import com.myexpenses.monolith.domain.exception.CategoryTypeMismatchException;
 import com.myexpenses.monolith.domain.exception.InvalidPeriodException;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
@@ -271,6 +272,19 @@ class TransactionControllerTest {
 				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"))
 				.andExpect(jsonPath("$.detail").value("No EXPENSE category with code SALARY"))
+				.andExpect(jsonPath("$.instance").value(URL));
+	}
+
+	@Test
+	void createWithCategoryTypeMismatchReturns400CategoryTypeMismatch() throws Exception {
+		when(createTransaction.create(any()))
+				.thenThrow(new CategoryTypeMismatchException("GROCERIES is not an INCOME category"));
+		postJson(body("INCOME", "10", "GROCERIES", "d", null))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.code").value("CATEGORY_TYPE_MISMATCH"))
+				.andExpect(jsonPath("$.detail").value("GROCERIES is not an INCOME category"))
 				.andExpect(jsonPath("$.instance").value(URL));
 	}
 
