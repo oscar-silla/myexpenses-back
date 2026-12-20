@@ -40,7 +40,7 @@ public class TransactionRestMapper {
 			com.myexpenses.monolith.infrastructure.rest.dto.TransactionType type, Integer page, Integer size) {
 		return new ListTransactionsQuery(
 				periodMapper.toDomain(yearMonth, from, to),
-				typeMapper.toDomainOptional(type),
+				typeMapper.toDomain(type),
 				new PageQuery(page, size));
 	}
 

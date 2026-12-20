@@ -2,6 +2,10 @@ package com.myexpenses.monolith.infrastructure.rest.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myexpenses.monolith.domain.exception.CategoryAlreadyExistsException;
+import com.myexpenses.monolith.domain.exception.CategoryInUseException;
+import com.myexpenses.monolith.domain.exception.CategoryAlreadyExistsException;
+import com.myexpenses.monolith.domain.exception.CategoryInUseException;
 import com.myexpenses.monolith.domain.exception.CategoryNotFoundException;
 import com.myexpenses.monolith.domain.exception.CategoryTypeMismatchException;
 import com.myexpenses.monolith.domain.exception.DomainException;
@@ -22,6 +26,18 @@ class ErrorStatusResolverTest {
 	@Test
 	void notFoundIs404() {
 		assertThat(resolver.resolve(new CategoryNotFoundException("x"))).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void conflictIs409() {
+		assertThat(resolver.resolve(new CategoryAlreadyExistsException("x"))).isEqualTo(HttpStatus.CONFLICT);
+		assertThat(resolver.resolve(new CategoryInUseException("x"))).isEqualTo(HttpStatus.CONFLICT);
+	}
+
+	@Test
+	void conflictIs409() {
+		assertThat(resolver.resolve(new CategoryAlreadyExistsException("x"))).isEqualTo(HttpStatus.CONFLICT);
+		assertThat(resolver.resolve(new CategoryInUseException("x"))).isEqualTo(HttpStatus.CONFLICT);
 	}
 
 	@Test

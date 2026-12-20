@@ -1,9 +1,24 @@
 package com.myexpenses.monolith.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.myexpenses.monolith.application.in.service.CategoryCatalogService;
+import com.myexpenses.monolith.application.in.usecase.CreateCategoryUseCase;
 import com.myexpenses.monolith.application.in.usecase.CreateTransactionUseCase;
+import com.myexpenses.monolith.application.in.usecase.DeleteCategoryUseCase;
+import com.myexpenses.monolith.application.in.usecase.UpdateCategoryUseCase;
+import com.myexpenses.monolith.application.out.port.CategoryQueryPersistencePort;
+import com.myexpenses.monolith.domain.category.Category;
+import com.myexpenses.monolith.domain.category.CategoryCode;
+import com.myexpenses.monolith.domain.category.CategoryCodeGenerator;
+import com.myexpenses.monolith.domain.category.CategoryFactory;
+import com.myexpenses.monolith.domain.category.CategoryKey;
+import com.myexpenses.monolith.domain.category.HexColor;
+import com.myexpenses.monolith.domain.period.DateRange;
+import com.myexpenses.monolith.domain.transaction.TransactionType;
+import java.time.LocalDate;
+import org.springframework.transaction.PlatformTransactionManager;
 import com.myexpenses.monolith.application.in.usecase.GetCategoryBreakdownUseCase;
 import com.myexpenses.monolith.application.in.usecase.GetPeriodSummaryUseCase;
 import com.myexpenses.monolith.application.in.usecase.ListCategoriesUseCase;
@@ -40,7 +55,8 @@ class BootstrapWiringTest {
 		void useCasesAndServiceAreBeans() {
 			for (Class<?> type : new Class<?>[] {CreateTransactionUseCase.class, GetCategoryBreakdownUseCase.class,
 					GetPeriodSummaryUseCase.class, ListCategoriesUseCase.class, ListTransactionsUseCase.class,
-					CategoryCatalogService.class}) {
+					CategoryCatalogService.class, CreateCategoryUseCase.class, UpdateCategoryUseCase.class,
+					DeleteCategoryUseCase.class}) {
 				assertThat(context.getBeansOfType(type)).as(type.getSimpleName()).hasSize(1);
 			}
 		}
@@ -72,6 +88,44 @@ class BootstrapWiringTest {
 			CategoryPersistencePort categories = context.getBean(CategoryPersistencePort.class);
 			org.assertj.core.api.Assertions.assertThatThrownBy(categories::findAll)
 					.isInstanceOf(UnsupportedOperationException.class);
+		}
+
+		@Test
+		void categoryDomainBeansArePresent() {
+			assertThat(context.getBeansOfType(CategoryCodeGenerator.class)).hasSize(1);
+			assertThat(context.getBeansOfType(CategoryFactory.class)).hasSize(1);
+		}
+
+		@Test
+		void categoryQueryPortIsAStubThatFails() {
+			CategoryQueryPersistencePort query = context.getBean(CategoryQueryPersistencePort.class);
+			DateRange range = new DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+			assertThatThrownBy(() -> query.findWithActivity(range, null))
+					.isInstanceOf(UnsupportedOperationException.class);
+		}
+
+		@Test
+		void newNoDbStubsFailWithNoDbException() {
+			CategoryPersistencePort categories = context.getBean(CategoryPersistencePort.class);
+			TransactionPersistencePort transactions = context.getBean(TransactionPersistencePort.class);
+			CategoryKey key = new CategoryKey(new CategoryCode("abc"), TransactionType.EXPENSE);
+			Category category = new Category(key, "Salud", new HexColor("#112233"), 1);
+			assertThatThrownBy(() -> categories.save(category)).isInstanceOf(UnsupportedOperationException.class)
+					.hasMessageContaining("nodb");
+			assertThatThrownBy(() -> categories.update(category)).isInstanceOf(UnsupportedOperationException.class)
+					.hasMessageContaining("nodb");
+			assertThatThrownBy(() -> categories.delete(key)).isInstanceOf(UnsupportedOperationException.class)
+					.hasMessageContaining("nodb");
+			assertThatThrownBy(() -> transactions.existsByCategory(key))
+					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
+			assertThatThrownBy(() -> transactions.deleteByCategory(key))
+					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
+		}
+
+		@Test
+		void contextStartsWithoutTransactionManagerEvenThoughDeleteUseCaseIsTransactional() {
+			assertThat(context.getBeansOfType(PlatformTransactionManager.class)).isEmpty();
+			assertThat(context.getBean(DeleteCategoryUseCase.class)).isNotNull();
 		}
 	}
 

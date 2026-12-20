@@ -28,7 +28,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,7 +70,7 @@ class GetCategoryBreakdownUseCaseTest {
 		designData();
 
 		CategoryBreakdownResult r = useCase.getBreakdown(
-				new CategoryBreakdownQuery(PeriodQuery.empty(), Optional.empty()));
+				new CategoryBreakdownQuery(PeriodQuery.empty(), null));
 
 		assertThat(r.range()).isEqualTo(DEC);
 		assertThat(r.breakdowns()).hasSize(2);
@@ -108,7 +107,7 @@ class GetCategoryBreakdownUseCaseTest {
 
 		CategoryBreakdownResult r = useCase.getBreakdown(
 				new CategoryBreakdownQuery(PeriodQuery.ofMonth(YearMonth.of(2026, 12)),
-						Optional.of(TransactionType.EXPENSE)));
+						TransactionType.EXPENSE));
 
 		assertThat(r.breakdowns()).hasSize(1);
 		assertThat(r.breakdowns().getFirst().type()).isEqualTo(TransactionType.EXPENSE);
@@ -121,7 +120,7 @@ class GetCategoryBreakdownUseCaseTest {
 				t("HOUSING", "100.00"), t("LEISURE", "0.00")));
 
 		CategoryBreakdownResult r = useCase.getBreakdown(new CategoryBreakdownQuery(
-				PeriodQuery.empty(), Optional.of(TransactionType.EXPENSE)));
+				PeriodQuery.empty(), TransactionType.EXPENSE));
 
 		CategoryBreakdown b = r.breakdowns().getFirst();
 		assertThat(b.shares()).hasSize(1);
@@ -134,7 +133,7 @@ class GetCategoryBreakdownUseCaseTest {
 		when(stats.sumByCategory(DEC, TransactionType.EXPENSE)).thenReturn(List.of());
 
 		CategoryBreakdownResult r = useCase.getBreakdown(
-				new CategoryBreakdownQuery(PeriodQuery.empty(), Optional.empty()));
+				new CategoryBreakdownQuery(PeriodQuery.empty(), null));
 
 		assertThat(r.breakdowns()).allSatisfy(b -> {
 			assertThat(b.shares()).isEmpty();
@@ -145,7 +144,7 @@ class GetCategoryBreakdownUseCaseTest {
 	@Test
 	void invalidPeriodFailsWithoutTouchingPort() {
 		assertThatThrownBy(() -> useCase.getBreakdown(new CategoryBreakdownQuery(
-				new PeriodQuery(null, null, LocalDate.of(2026, 1, 1)), Optional.empty())))
+				new PeriodQuery(null, null, LocalDate.of(2026, 1, 1)), null)))
 				.isInstanceOf(InvalidPeriodException.class);
 		verifyNoInteractions(stats);
 	}

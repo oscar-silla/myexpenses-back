@@ -61,6 +61,20 @@ class DashboardApiE2ETest {
 				.andExpect(jsonPath("$.items[0].code").value("SALARY"))
 				.andExpect(jsonPath("$.items[0].type").value("INCOME"))
 				.andExpect(jsonPath("$.items[7].type").value("EXPENSE"));
+		getJson("/api/v1/categories?yearMonth=2026-12").andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].code").value("SALARY"))
+				.andExpect(jsonPath("$.items[0].transactionCount").value(1))
+				.andExpect(jsonPath("$.items[0].total").value(2650.00))
+				.andExpect(jsonPath("$.items[0].currency").value("EUR"))
+				.andExpect(jsonPath("$.items[3].code").value("HOUSING"))
+				.andExpect(jsonPath("$.items[3].transactionCount").value(1))
+				.andExpect(jsonPath("$.items[3].total").value(850.00))
+				.andExpect(jsonPath("$.items[3].currency").value("EUR"))
+				.andExpect(jsonPath("$.items[4].code").value("GROCERIES"))
+				.andExpect(jsonPath("$.items[4].transactionCount").value(2))
+				.andExpect(jsonPath("$.items[4].total").value(342.30))
+				.andExpect(jsonPath("$.items[5].code").value("LEISURE"))
+				.andExpect(jsonPath("$.items[5].total").value(230.00));
 		getJson("/api/v1/categories?type=EXPENSE").andExpect(status().isOk())
 				.andExpect(jsonPath("$.items", hasSize(5)))
 				.andExpect(jsonPath("$.items[*].type").value(org.hamcrest.Matchers.everyItem(

@@ -42,3 +42,5 @@ docs/plans/*.html
 
 # Marca local de revision previa al push (myexpenses-reviewer)
 .claude/.review-passed
+
+docs/*

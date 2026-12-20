@@ -306,7 +306,7 @@ class TransactionControllerTest {
 		ListTransactionsQuery q = captureQuery();
 		assertThat(q.pageQuery().page()).isZero();
 		assertThat(q.pageQuery().size()).isEqualTo(20);
-		assertThat(q.type()).isEmpty();
+		assertThat(q.type()).isNull();
 		assertThat(q.period().yearMonth()).isNull();
 		assertThat(q.period().from()).isNull();
 		assertThat(q.period().to()).isNull();
@@ -320,7 +320,7 @@ class TransactionControllerTest {
 
 		ListTransactionsQuery q = captureQuery();
 		assertThat(q.period().yearMonth()).isEqualTo(YearMonth.of(2026, 12));
-		assertThat(q.type()).contains(TransactionType.EXPENSE);
+		assertThat(q.type()).isEqualTo(TransactionType.EXPENSE);
 		assertThat(q.pageQuery().page()).isEqualTo(2);
 		assertThat(q.pageQuery().size()).isEqualTo(50);
 	}

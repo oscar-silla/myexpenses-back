@@ -3,6 +3,7 @@ package com.myexpenses.monolith.infrastructure.persistence.adapter;
 import com.myexpenses.monolith.application.common.pagination.PageQuery;
 import com.myexpenses.monolith.application.common.pagination.PageResult;
 import com.myexpenses.monolith.application.out.port.TransactionPersistencePort;
+import com.myexpenses.monolith.domain.category.CategoryKey;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.transaction.Transaction;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
@@ -68,5 +69,19 @@ public class JpaTransactionPersistenceAdapter implements TransactionPersistenceP
                 pageQuery.page(),
                 pageQuery.size(),
                 page.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByCategory(CategoryKey key) {
+        return repository.existsByCategoryCodeAndType(key.code().value(), key.type());
+    }
+
+    @Override
+    @Transactional
+    public long deleteByCategory(CategoryKey key) {
+        int deleted = repository.deleteByCategory(key.code().value(), key.type());
+        log.info("Deleted {} transactions of category code={} type={}", deleted, key.code().value(), key.type());
+        return deleted;
     }
 }

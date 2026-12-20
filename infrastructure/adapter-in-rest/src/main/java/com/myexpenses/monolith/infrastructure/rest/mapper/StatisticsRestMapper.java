@@ -26,7 +26,7 @@ public class StatisticsRestMapper {
 	public CategoryBreakdownQuery toBreakdownQuery(String yearMonth, LocalDate from, LocalDate to,
 			com.myexpenses.monolith.infrastructure.rest.dto.TransactionType type) {
 		return new CategoryBreakdownQuery(periodMapper.toDomain(yearMonth, from, to),
-				typeMapper.toDomainOptional(type));
+				typeMapper.toDomain(type));
 	}
 
 	public PeriodSummaryResponse toResponse(PeriodSummary summary) {

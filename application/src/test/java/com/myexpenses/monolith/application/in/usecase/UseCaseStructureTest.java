@@ -2,7 +2,10 @@ package com.myexpenses.monolith.application.in.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myexpenses.monolith.application.in.port.CreateCategoryInputPort;
 import com.myexpenses.monolith.application.in.port.CreateTransactionInputPort;
+import com.myexpenses.monolith.application.in.port.DeleteCategoryInputPort;
+import com.myexpenses.monolith.application.in.port.UpdateCategoryInputPort;
 import com.myexpenses.monolith.application.in.port.GetCategoryBreakdownInputPort;
 import com.myexpenses.monolith.application.in.port.GetPeriodSummaryInputPort;
 import com.myexpenses.monolith.application.in.port.ListCategoriesInputPort;
@@ -19,7 +22,10 @@ class UseCaseStructureTest {
 			ListTransactionsUseCase.class, ListTransactionsInputPort.class,
 			GetPeriodSummaryUseCase.class, GetPeriodSummaryInputPort.class,
 			GetCategoryBreakdownUseCase.class, GetCategoryBreakdownInputPort.class,
-			ListCategoriesUseCase.class, ListCategoriesInputPort.class);
+			ListCategoriesUseCase.class, ListCategoriesInputPort.class,
+			CreateCategoryUseCase.class, CreateCategoryInputPort.class,
+			UpdateCategoryUseCase.class, UpdateCategoryInputPort.class,
+			DeleteCategoryUseCase.class, DeleteCategoryInputPort.class);
 
 	@Test
 	void eachUseCaseImplementsItsInputPort() {
@@ -30,8 +36,6 @@ class UseCaseStructureTest {
 	void noClassIsFinalAndOnlyDeleteCategoryUseCaseIsTransactional() {
 		var all = new java.util.ArrayList<Class<?>>(USE_CASES.keySet());
 		all.add(CategoryCatalogService.class);
-		// DeleteCategoryUseCase aun puede no existir (T4): se localiza por nombre y se incluye si esta.
-		all.addAll(optionalClasses("com.myexpenses.monolith.application.in.usecase.DeleteCategoryUseCase"));
 		for (Class<?> c : all) {
 			assertThat(Modifier.isFinal(c.getModifiers())).as("%s final", c.getSimpleName()).isFalse();
 			if (c.getSimpleName().equals("DeleteCategoryUseCase")) {
@@ -44,17 +48,5 @@ class UseCaseStructureTest {
 						.as("%s.%s annotations", c.getSimpleName(), m.getName()).doesNotContain("Transactional");
 			}
 		}
-	}
-
-	private static java.util.List<Class<?>> optionalClasses(String... names) {
-		var found = new java.util.ArrayList<Class<?>>();
-		for (String name : names) {
-			try {
-				found.add(Class.forName(name));
-			} catch (ClassNotFoundException absent) {
-				// todavia no implementado
-			}
-		}
-		return found;
 	}
 }
