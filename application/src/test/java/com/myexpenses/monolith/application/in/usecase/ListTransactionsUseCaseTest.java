@@ -15,6 +15,7 @@ import com.myexpenses.monolith.application.common.pagination.PageQuery;
 import com.myexpenses.monolith.application.common.pagination.PageResult;
 import com.myexpenses.monolith.application.in.model.ListTransactionsQuery;
 import com.myexpenses.monolith.application.in.model.TransactionPage;
+import com.myexpenses.monolith.application.in.model.TransactionView;
 import com.myexpenses.monolith.application.in.service.CategoryCatalogService;
 import com.myexpenses.monolith.application.out.port.CategoryPersistencePort;
 import com.myexpenses.monolith.application.out.port.TransactionPersistencePort;
@@ -29,7 +30,6 @@ import com.myexpenses.monolith.domain.transaction.TransactionType;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,22 +54,22 @@ class ListTransactionsUseCaseTest {
 				DateRangeFactory.withDefaults(CLOCK));
 	}
 
-	private Transaction tx(TransactionType type, String code) {
-		return new TransactionFactory(CLOCK).create(type, eur("10.00"),
-				catalog().getRequired(new com.myexpenses.monolith.domain.category.CategoryKey(code(code), type)),
+	private Transaction tx(String code) {
+		return new TransactionFactory(CLOCK).create(TransactionType.EXPENSE, eur("10.00"),
+				catalog().getRequired(new com.myexpenses.monolith.domain.category.CategoryKey(code(code), TransactionType.EXPENSE)),
 				new Description("d"), LocalDate.of(2026, 11, 10));
 	}
 
 	@Test
 	void byYearMonthPassesResolvedRangeTypeAndPageAndEnriches() {
 		DateRange range = DateRange.ofMonth(YearMonth.of(2026, 11));
-		Transaction t1 = tx(TransactionType.EXPENSE, "HOUSING");
-		Transaction t2 = tx(TransactionType.EXPENSE, "LEISURE");
+		Transaction t1 = tx("HOUSING");
+		Transaction t2 = tx("LEISURE");
 		when(transactionPort.findByPeriodAndType(range, TransactionType.EXPENSE, pageQuery))
 				.thenReturn(new PageResult<>(List.of(t1, t2), 1, 20, 22));
 
 		TransactionPage result = useCase.list(new ListTransactionsQuery(
-				PeriodQuery.ofMonth(YearMonth.of(2026, 11)), Optional.of(TransactionType.EXPENSE), pageQuery));
+				PeriodQuery.ofMonth(YearMonth.of(2026, 11)), TransactionType.EXPENSE, pageQuery));
 
 		verify(transactionPort).findByPeriodAndType(range, TransactionType.EXPENSE, pageQuery);
 		verify(transactionPort, never()).findByPeriod(any(), any());
@@ -79,7 +79,7 @@ class ListTransactionsUseCaseTest {
 		assertThat(result.page().page()).isEqualTo(1);
 		assertThat(result.page().items()).extracting(v -> v.category().key().code().value())
 				.containsExactly("HOUSING", "LEISURE");
-		assertThat(result.page().items()).extracting(v -> v.transaction()).containsExactly(t1, t2);
+		assertThat(result.page().items()).extracting(TransactionView::transaction).containsExactly(t1, t2);
 	}
 
 	@Test
@@ -89,7 +89,7 @@ class ListTransactionsUseCaseTest {
 				.thenReturn(new PageResult<>(List.of(), 1, 20, 0));
 
 		TransactionPage result = useCase.list(new ListTransactionsQuery(
-				PeriodQuery.ofRange(range.from(), range.to()), Optional.empty(), pageQuery));
+				PeriodQuery.ofRange(range.from(), range.to()), null, pageQuery));
 
 		assertThat(result.range()).isEqualTo(range);
 		assertThat(result.page().items()).isEmpty();
@@ -103,7 +103,7 @@ class ListTransactionsUseCaseTest {
 				.thenReturn(new PageResult<>(List.of(), 1, 20, 0));
 
 		TransactionPage result = useCase
-				.list(new ListTransactionsQuery(PeriodQuery.empty(), Optional.empty(), pageQuery));
+				.list(new ListTransactionsQuery(PeriodQuery.empty(), null, pageQuery));
 
 		assertThat(result.range()).isEqualTo(range);
 		verify(transactionPort).findByPeriod(range, pageQuery);
@@ -118,7 +118,7 @@ class ListTransactionsUseCaseTest {
 				new PeriodQuery(null, LocalDate.of(2026, 11, 1), null),
 				PeriodQuery.ofRange(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 12, 31)));
 		for (PeriodQuery p : invalid) {
-			assertThatThrownBy(() -> useCase.list(new ListTransactionsQuery(p, Optional.empty(), pageQuery)))
+			assertThatThrownBy(() -> useCase.list(new ListTransactionsQuery(p, null, pageQuery)))
 					.isInstanceOf(InvalidPeriodException.class);
 		}
 		verifyNoInteractions(transactionPort);

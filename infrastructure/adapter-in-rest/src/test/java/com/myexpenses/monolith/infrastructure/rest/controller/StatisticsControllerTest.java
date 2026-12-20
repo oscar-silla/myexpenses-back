@@ -162,7 +162,7 @@ class StatisticsControllerTest {
 
 		ArgumentCaptor<CategoryBreakdownQuery> captor = ArgumentCaptor.forClass(CategoryBreakdownQuery.class);
 		verify(getCategoryBreakdown).getBreakdown(captor.capture());
-		assertThat(captor.getValue().type()).isEmpty();
+		assertThat(captor.getValue().type()).isNull();
 	}
 
 	@Test
@@ -177,7 +177,7 @@ class StatisticsControllerTest {
 
 		ArgumentCaptor<CategoryBreakdownQuery> captor = ArgumentCaptor.forClass(CategoryBreakdownQuery.class);
 		verify(getCategoryBreakdown).getBreakdown(captor.capture());
-		assertThat(captor.getValue().type()).contains(TransactionType.EXPENSE);
+		assertThat(captor.getValue().type()).isEqualTo(TransactionType.EXPENSE);
 	}
 
 	@Test

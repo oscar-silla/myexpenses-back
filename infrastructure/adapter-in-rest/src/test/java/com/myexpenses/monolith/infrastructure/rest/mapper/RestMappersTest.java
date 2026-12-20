@@ -19,7 +19,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class RestMappersTest {
@@ -38,7 +37,12 @@ class RestMappersTest {
 		assertThat(typeMapper.toDomain(com.myexpenses.monolith.infrastructure.rest.dto.TransactionType.EXPENSE))
 				.isEqualTo(TransactionType.EXPENSE);
 		assertThat(typeMapper.toDto(TransactionType.INCOME)).isEqualTo(DTO_INCOME);
-		assertThat(typeMapper.toDomainOptional(null)).isEmpty();
+		assertThat(typeMapper.toDomain(null)).isNull();
+	}
+
+	@Test
+	void typeMapperToDomainReturnsNullForNull() {
+		assertThat(typeMapper.toDomain(null)).isNull();
 	}
 
 	@Test
@@ -86,8 +90,8 @@ class RestMappersTest {
 
 	@Test
 	void breakdownQueryMapsOptionalType() {
-		assertThat(statsMapper.toBreakdownQuery(null, null, null, null).type()).isEqualTo(Optional.empty());
+		assertThat(statsMapper.toBreakdownQuery(null, null, null, null).type()).isNull();
 		assertThat(statsMapper.toBreakdownQuery(null, null, null, DTO_INCOME).type())
-				.contains(TransactionType.INCOME);
+				.isEqualTo(TransactionType.INCOME);
 	}
 }

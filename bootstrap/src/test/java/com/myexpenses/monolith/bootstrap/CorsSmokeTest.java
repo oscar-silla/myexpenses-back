@@ -5,7 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.hamcrest.Matchers.containsString;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -37,6 +41,26 @@ class CorsSmokeTest {
 						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
 				.andExpect(status().isOk())
 				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT_ORIGIN));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"PATCH", "DELETE", "POST", "GET"})
+	void preflightAllowsCategoryMethods(String method) throws Exception {
+		mockMvc.perform(options("/api/v1/categories/abc")
+						.header(HttpHeaders.ORIGIN, FRONT_ORIGIN)
+						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method))
+				.andExpect(status().isOk())
+				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT_ORIGIN))
+				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, containsString(method)));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"PUT", "TRACE"})
+	void preflightRejectsNotAllowedMethods(String method) throws Exception {
+		mockMvc.perform(options("/api/v1/categories/abc")
+						.header(HttpHeaders.ORIGIN, FRONT_ORIGIN)
+						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test

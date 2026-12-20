@@ -3,9 +3,11 @@ package com.myexpenses.monolith.bootstrap.config;
 import com.myexpenses.monolith.application.common.pagination.PageQuery;
 import com.myexpenses.monolith.application.common.pagination.PageResult;
 import com.myexpenses.monolith.application.out.port.CategoryPersistencePort;
+import com.myexpenses.monolith.application.out.port.CategoryQueryPersistencePort;
 import com.myexpenses.monolith.application.out.port.TransactionPersistencePort;
 import com.myexpenses.monolith.application.out.port.TransactionStatisticsPersistencePort;
 import com.myexpenses.monolith.domain.category.Category;
+import com.myexpenses.monolith.domain.category.CategoryKey;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.shared.Money;
 import com.myexpenses.monolith.domain.statistics.CategoryTotal;
@@ -18,11 +20,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
-/**
- * Perfil {@code nodb}: sin PostgreSQL no hay adaptadores JPA (excluidos con {@code @Profile("!nodb")}),
- * asi que los puertos de salida se sustituyen por implementaciones que fallan al usarse.
- * El contexto arranca completo y los endpoints sin datos (ping) funcionan.
- */
+
 @Slf4j
 @Configuration
 @Profile("nodb")
@@ -40,6 +38,28 @@ public class NoDatabaseConfig {
 			public List<Category> findAll() {
 				throw noDb();
 			}
+
+			@Override
+			public Category save(Category category) {
+				throw noDb();
+			}
+
+			@Override
+			public Category update(Category category) {
+				throw noDb();
+			}
+
+			@Override
+			public void delete(CategoryKey key) {
+				throw noDb();
+			}
+		};
+	}
+
+	@Bean
+	public CategoryQueryPersistencePort categoryQueryPersistencePort() {
+		return (range, type) -> {
+			throw noDb();
 		};
 	}
 
@@ -59,6 +79,16 @@ public class NoDatabaseConfig {
 			@Override
 			public PageResult<Transaction> findByPeriodAndType(DateRange range, TransactionType type,
 					PageQuery pageQuery) {
+				throw noDb();
+			}
+
+			@Override
+			public boolean existsByCategory(CategoryKey key) {
+				throw noDb();
+			}
+
+			@Override
+			public long deleteByCategory(CategoryKey key) {
 				throw noDb();
 			}
 		};

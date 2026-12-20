@@ -46,6 +46,12 @@ class HttpErrorHandlingTest {
 	@MockitoBean
 	private ListCategoriesInputPort listCategories;
 	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.CreateCategoryInputPort createCategory;
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.UpdateCategoryInputPort updateCategory;
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.DeleteCategoryInputPort deleteCategory;
+	@MockitoBean
 	private GetPeriodSummaryInputPort getPeriodSummary;
 	@MockitoBean
 	private GetCategoryBreakdownInputPort getCategoryBreakdown;
@@ -80,6 +86,15 @@ class HttpErrorHandlingTest {
 				.andExpect(header().string(HttpHeaders.ALLOW, containsString("GET")))
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(405))
+				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+	}
+
+	@Test
+	void putOnCategoryItemReturns405WithPatchAndDeleteAllowed() throws Exception {
+		mockMvc.perform(put("/api/v1/categories/EXPENSE/GROCERIES"))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("PATCH")))
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("DELETE")))
 				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
 	}
 

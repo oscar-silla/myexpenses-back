@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -34,4 +35,10 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             """)
     List<CategoryTotalRow> sumGroupedByCategory(
             @Param("from") LocalDate from, @Param("to") LocalDate to, @Param("type") TransactionType type);
+
+    boolean existsByCategoryCodeAndType(String categoryCode, TransactionType type);
+
+    @Modifying
+    @Query("delete from TransactionEntity t where t.categoryCode = :code and t.type = :type")
+    int deleteByCategory(@Param("code") String code, @Param("type") TransactionType type);
 }

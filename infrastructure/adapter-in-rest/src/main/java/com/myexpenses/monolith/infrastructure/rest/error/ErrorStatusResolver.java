@@ -15,9 +15,9 @@ public class ErrorStatusResolver {
 
 	public ErrorStatusResolver() {
 		statusByKind.put(ErrorKind.VALIDATION, HttpStatus.BAD_REQUEST);
-		// El contrato define 422 para CATEGORY_NOT_FOUND: no hay recursos direccionables por id en el MVP.
-		statusByKind.put(ErrorKind.NOT_FOUND, HttpStatus.UNPROCESSABLE_CONTENT);
-		statusByKind.put(ErrorKind.BUSINESS_RULE, HttpStatus.UNPROCESSABLE_CONTENT);
+		statusByKind.put(ErrorKind.NOT_FOUND, HttpStatus.NOT_FOUND);
+		statusByKind.put(ErrorKind.CONFLICT, HttpStatus.CONFLICT);
+		statusByKind.put(ErrorKind.BUSINESS_RULE, HttpStatus.BAD_REQUEST);
 	}
 
 	public HttpStatus resolve(DomainException exception) {

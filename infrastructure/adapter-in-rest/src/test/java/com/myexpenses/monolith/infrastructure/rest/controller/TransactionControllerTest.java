@@ -28,6 +28,7 @@ import com.myexpenses.monolith.application.in.model.TransactionView;
 import com.myexpenses.monolith.application.in.port.CreateTransactionInputPort;
 import com.myexpenses.monolith.application.in.port.ListTransactionsInputPort;
 import com.myexpenses.monolith.domain.exception.CategoryNotFoundException;
+import com.myexpenses.monolith.domain.exception.CategoryTypeMismatchException;
 import com.myexpenses.monolith.domain.exception.InvalidPeriodException;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
@@ -262,15 +263,28 @@ class TransactionControllerTest {
 	}
 
 	@Test
-	void createWithUnknownCategoryReturns422CategoryNotFound() throws Exception {
+	void createWithUnknownCategoryReturns404CategoryNotFound() throws Exception {
 		when(createTransaction.create(any()))
 				.thenThrow(new CategoryNotFoundException("No EXPENSE category with code SALARY"));
 		postJson(body("EXPENSE", "10", "SALARY", "d", null))
-				.andExpect(status().isUnprocessableContent())
+				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"))
 				.andExpect(jsonPath("$.detail").value("No EXPENSE category with code SALARY"))
+				.andExpect(jsonPath("$.instance").value(URL));
+	}
+
+	@Test
+	void createWithCategoryTypeMismatchReturns400CategoryTypeMismatch() throws Exception {
+		when(createTransaction.create(any()))
+				.thenThrow(new CategoryTypeMismatchException("GROCERIES is not an INCOME category"));
+		postJson(body("INCOME", "10", "GROCERIES", "d", null))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.code").value("CATEGORY_TYPE_MISMATCH"))
+				.andExpect(jsonPath("$.detail").value("GROCERIES is not an INCOME category"))
 				.andExpect(jsonPath("$.instance").value(URL));
 	}
 
@@ -306,7 +320,7 @@ class TransactionControllerTest {
 		ListTransactionsQuery q = captureQuery();
 		assertThat(q.pageQuery().page()).isZero();
 		assertThat(q.pageQuery().size()).isEqualTo(20);
-		assertThat(q.type()).isEmpty();
+		assertThat(q.type()).isNull();
 		assertThat(q.period().yearMonth()).isNull();
 		assertThat(q.period().from()).isNull();
 		assertThat(q.period().to()).isNull();
@@ -320,7 +334,7 @@ class TransactionControllerTest {
 
 		ListTransactionsQuery q = captureQuery();
 		assertThat(q.period().yearMonth()).isEqualTo(YearMonth.of(2026, 12));
-		assertThat(q.type()).contains(TransactionType.EXPENSE);
+		assertThat(q.type()).isEqualTo(TransactionType.EXPENSE);
 		assertThat(q.pageQuery().page()).isEqualTo(2);
 		assertThat(q.pageQuery().size()).isEqualTo(50);
 	}

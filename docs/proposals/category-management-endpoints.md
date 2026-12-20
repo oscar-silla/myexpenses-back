@@ -153,8 +153,9 @@ Resueltas (2026-12-17, Óscar):
 1. Tipo **inmutable** al modificar.
 2. Borrado sin reasignación: `409 CATEGORY_IN_USE` salvo
    `deleteTransactions=true` (punto 4).
-3. Categoría inexistente en PATCH/DELETE: `404 CATEGORY_NOT_FOUND` solo
-   para estas operaciones, sin cambiar el `422` de `createTransaction`.
+3. Categoría inexistente: `404 CATEGORY_NOT_FOUND` en todas las operaciones
+   (PATCH, DELETE y también `createTransaction`, que cambia de 422 a 404).
+   Un único `CategoryCatalog.getRequired` (2026-12-20).
 4. `code` generado siempre por el servidor, opaco, nunca derivado del nombre
    ni aceptado del cliente; unicidad por nombre normalizado + tipo como
    regla de negocio en Java, sin restricción nueva en BBDD.

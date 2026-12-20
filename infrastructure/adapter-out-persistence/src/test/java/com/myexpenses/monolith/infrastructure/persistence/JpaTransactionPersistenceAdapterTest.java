@@ -193,4 +193,65 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
         assertThat(page.totalElements()).isZero();
         assertThat(page.totalPages()).isZero();
     }
+
+    private static final com.myexpenses.monolith.domain.category.CategoryKey HOUSING_KEY =
+            new com.myexpenses.monolith.domain.category.CategoryKey(
+                    new com.myexpenses.monolith.domain.category.CategoryCode("HOUSING"), TransactionType.EXPENSE);
+
+    @Test
+    void existsByCategoryIsTrueOnlyWhenTransactionsExistForThatKey() {
+        assertThat(adapter.existsByCategory(HOUSING_KEY)).isFalse();
+
+        adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "5.00", "LEISURE", "ocio", D15, BASE));
+        flushAndClear();
+        assertThat(adapter.existsByCategory(HOUSING_KEY)).isFalse();
+
+        adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "5.00", "HOUSING", "alquiler", D15, BASE));
+        flushAndClear();
+        assertThat(adapter.existsByCategory(HOUSING_KEY)).isTrue();
+    }
+
+    @Test
+    void existsByCategoryDistinguishesType() {
+        jdbc.update("INSERT INTO categories (code,type,name,color,sort_order) VALUES ('SHARED','INCOME','Compartida ing','#112233',9)");
+        jdbc.update("INSERT INTO categories (code,type,name,color,sort_order) VALUES ('SHARED','EXPENSE','Compartida gas','#445566',9)");
+        adapter.save(tx(UUID.randomUUID(), TransactionType.INCOME, "5.00", "SHARED", "ing", D15, BASE));
+        flushAndClear();
+
+        var income = new com.myexpenses.monolith.domain.category.CategoryKey(
+                new com.myexpenses.monolith.domain.category.CategoryCode("SHARED"), TransactionType.INCOME);
+        var expense = new com.myexpenses.monolith.domain.category.CategoryKey(
+                new com.myexpenses.monolith.domain.category.CategoryCode("SHARED"), TransactionType.EXPENSE);
+        assertThat(adapter.existsByCategory(income)).isTrue();
+        assertThat(adapter.existsByCategory(expense)).isFalse();
+    }
+
+    @Test
+    void deleteByCategoryRemovesOnlyThatCategoryAndTypeAndReturnsCount() {
+        jdbc.update("INSERT INTO categories (code,type,name,color,sort_order) VALUES ('SHARED','INCOME','Compartida ing','#112233',9)");
+        jdbc.update("INSERT INTO categories (code,type,name,color,sort_order) VALUES ('SHARED','EXPENSE','Compartida gas','#445566',9)");
+        adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "1.00", "SHARED", "a", D15, BASE));
+        adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "2.00", "SHARED", "b", D15, BASE));
+        adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "3.00", "SHARED", "c", LocalDate.of(2025, 1, 1), BASE));
+        adapter.save(tx(UUID.randomUUID(), TransactionType.INCOME, "4.00", "SHARED", "mismo code otro tipo", D15, BASE));
+        adapter.save(tx(UUID.randomUUID(), TransactionType.EXPENSE, "5.00", "HOUSING", "otra categoria", D15, BASE));
+        flushAndClear();
+
+        var shared = new com.myexpenses.monolith.domain.category.CategoryKey(
+                new com.myexpenses.monolith.domain.category.CategoryCode("SHARED"), TransactionType.EXPENSE);
+        long deleted = adapter.deleteByCategory(shared);
+        flushAndClear();
+
+        assertThat(deleted).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM transactions", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM transactions WHERE category_code='SHARED' AND type='INCOME'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM transactions WHERE category_code='HOUSING'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void deleteByCategoryWithoutTransactionsReturnsZero() {
+        assertThat(adapter.deleteByCategory(HOUSING_KEY)).isZero();
+    }
 }

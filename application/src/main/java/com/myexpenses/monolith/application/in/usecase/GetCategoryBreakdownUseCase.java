@@ -40,7 +40,9 @@ public class GetCategoryBreakdownUseCase implements GetCategoryBreakdownInputPor
         DateRange range = dateRangeFactory.create(query.period());
         log.info("Computing category breakdown from={} to={} type={}", range.from(), range.to(), query.type());
         CategoryCatalog catalog = categoryCatalogService.loadCatalog();
-        List<TransactionType> types = query.type().map(List::of).orElseGet(() -> List.of(TransactionType.values()));
+        List<TransactionType> types = query.type() == null
+                ? List.of(TransactionType.values())
+                : List.of(query.type());
         List<CategoryBreakdown> breakdowns = types.stream()
                 .map(type -> CategoryBreakdown.create(
                         type, statisticsPersistencePort.sumByCategory(range, type), catalog, percentageAllocator))

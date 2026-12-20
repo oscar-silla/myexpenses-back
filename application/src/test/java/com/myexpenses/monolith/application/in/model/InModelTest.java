@@ -9,7 +9,6 @@ import com.myexpenses.monolith.application.common.pagination.PageResult;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class InModelTest {
@@ -39,20 +38,20 @@ class InModelTest {
 	}
 
 	@Test
-	void listTransactionsQueryValidatesNullsAndAcceptsEmptyType() {
-		assertThat(new ListTransactionsQuery(PERIOD, Optional.empty(), PAGE).type()).isEmpty();
-		assertThat(new ListTransactionsQuery(PERIOD, Optional.of(TransactionType.INCOME), PAGE).type())
-				.contains(TransactionType.INCOME);
-		assertThatNullPointerException().isThrownBy(() -> new ListTransactionsQuery(null, Optional.empty(), PAGE));
-		assertThatNullPointerException().isThrownBy(() -> new ListTransactionsQuery(PERIOD, null, PAGE));
-		assertThatNullPointerException().isThrownBy(() -> new ListTransactionsQuery(PERIOD, Optional.empty(), null));
+	void listTransactionsQueryValidatesNullsAndAcceptsNullType() {
+		assertThat(new ListTransactionsQuery(PERIOD, null, PAGE).type()).isNull();
+		assertThat(new ListTransactionsQuery(PERIOD, TransactionType.INCOME, PAGE).type())
+				.isEqualTo(TransactionType.INCOME);
+		assertThatNullPointerException().isThrownBy(() -> new ListTransactionsQuery(null, null, PAGE));
+		assertThatNullPointerException().isThrownBy(() -> new ListTransactionsQuery(PERIOD, null, null));
 	}
 
 	@Test
-	void categoryBreakdownQueryValidatesNullsAndAcceptsEmptyType() {
-		assertThat(new CategoryBreakdownQuery(PERIOD, Optional.empty()).type()).isEmpty();
-		assertThatNullPointerException().isThrownBy(() -> new CategoryBreakdownQuery(null, Optional.empty()));
-		assertThatNullPointerException().isThrownBy(() -> new CategoryBreakdownQuery(PERIOD, null));
+	void categoryBreakdownQueryValidatesNullsAndAcceptsNullType() {
+		assertThat(new CategoryBreakdownQuery(PERIOD, null).type()).isNull();
+		assertThat(new CategoryBreakdownQuery(PERIOD, TransactionType.EXPENSE).type())
+				.isEqualTo(TransactionType.EXPENSE);
+		assertThatNullPointerException().isThrownBy(() -> new CategoryBreakdownQuery(null, null));
 	}
 
 	@Test

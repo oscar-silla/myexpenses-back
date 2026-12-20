@@ -4,14 +4,45 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.myexpenses.monolith.domain.transaction.TransactionType;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Modifier;
 import org.junit.jupiter.api.Test;
 
 class CategoryFactoryTest {
 
     private static final CategoryKey KEY = new CategoryKey(new CategoryCode("GROCERIES"), TransactionType.EXPENSE);
     private static final HexColor COLOR = new HexColor("#22C55E");
+    private static final CategoryCodeGenerator FIXED = () -> new CategoryCode("fixedcode");
+
+    private final CategoryFactory factory = new CategoryFactory(FIXED);
+
+    @Test
+    void createUsesGeneratedCodeTypeNameColorAndSortOrder() {
+        Category c = factory.create(TransactionType.INCOME, new CategoryName("  Nómina "), COLOR, 4);
+        assertThat(c.key()).isEqualTo(new CategoryKey(new CategoryCode("fixedcode"), TransactionType.INCOME));
+        assertThat(c.name()).isEqualTo("Nómina");
+        assertThat(c.color()).isEqualTo(COLOR);
+        assertThat(c.sortOrder()).isEqualTo(4);
+    }
+
+    @Test
+    void createCallsGeneratorOncePerCategory() {
+        int[] calls = {0};
+        CategoryFactory counting = new CategoryFactory(() -> new CategoryCode("c" + calls[0]++));
+        Category a = counting.create(TransactionType.EXPENSE, new CategoryName("A"), COLOR, 1);
+        Category b = counting.create(TransactionType.EXPENSE, new CategoryName("B"), COLOR, 2);
+        assertThat(a.key().code().value()).isEqualTo("c0");
+        assertThat(b.key().code().value()).isEqualTo("c1");
+    }
+
+    @Test
+    void createRejectsNullName() {
+        assertThatThrownBy(() -> factory.create(TransactionType.EXPENSE, null, COLOR, 1))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void constructorRejectsNullGenerator() {
+        assertThatThrownBy(() -> new CategoryFactory(null)).isInstanceOf(NullPointerException.class);
+    }
 
     @Test
     void restoreKeepsAllValues() {
@@ -36,10 +67,14 @@ class CategoryFactoryTest {
     }
 
     @Test
-    void classIsFinalWithPrivateConstructor() throws Exception {
-        assertThat(Modifier.isFinal(CategoryFactory.class.getModifiers())).isTrue();
-        Constructor<?>[] ctors = CategoryFactory.class.getDeclaredConstructors();
-        assertThat(ctors).hasSize(1);
-        assertThat(Modifier.isPrivate(ctors[0].getModifiers())).isTrue();
+    void renameAndRecolorKeepKeyAndSortOrder() {
+        Category base = CategoryFactory.restore(KEY, "Super", COLOR, 3);
+        Category renamed = base.rename(new CategoryName(" Mercado "));
+        assertThat(renamed.name()).isEqualTo("Mercado");
+        assertThat(renamed.key()).isEqualTo(KEY);
+        assertThat(renamed.sortOrder()).isEqualTo(3);
+        Category recolored = base.recolor(new HexColor("#000000"));
+        assertThat(recolored.color()).isEqualTo(new HexColor("#000000"));
+        assertThat(recolored.name()).isEqualTo("Super");
     }
 }

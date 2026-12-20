@@ -7,7 +7,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.io.Serializable;
 
-/** Composite primary key (code, type) of the categories table. */
 @Embeddable
 public record CategoryJpaId(
         @Column(name = "code", nullable = false, length = 32) String code,

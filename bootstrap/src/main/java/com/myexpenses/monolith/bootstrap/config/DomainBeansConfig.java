@@ -1,5 +1,8 @@
 package com.myexpenses.monolith.bootstrap.config;
 
+import com.myexpenses.monolith.domain.category.CategoryCodeGenerator;
+import com.myexpenses.monolith.domain.category.CategoryFactory;
+import com.myexpenses.monolith.domain.category.RandomUuidCategoryCodeGenerator;
 import com.myexpenses.monolith.domain.period.DateRangeFactory;
 import com.myexpenses.monolith.domain.statistics.LargestRemainderPercentageAllocator;
 import com.myexpenses.monolith.domain.statistics.PercentageAllocator;
@@ -11,14 +14,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Beans de objetos de dominio (puros, sin anotaciones de Spring) y del {@link Clock} de negocio.
- */
+
 @Slf4j
 @Configuration
 public class DomainBeansConfig {
 
-	/** Unica fuente de "hoy" para el negocio: zona fija (Europe/Madrid por defecto). */
 	@Bean
 	public Clock clock(@Value("${myexpenses.time-zone:Europe/Madrid}") String timeZone) {
 		ZoneId zone = ZoneId.of(timeZone);
@@ -29,6 +29,16 @@ public class DomainBeansConfig {
 	@Bean
 	public TransactionFactory transactionFactory(Clock clock) {
 		return new TransactionFactory(clock);
+	}
+
+	@Bean
+	public CategoryCodeGenerator categoryCodeGenerator() {
+		return new RandomUuidCategoryCodeGenerator();
+	}
+
+	@Bean
+	public CategoryFactory categoryFactory(CategoryCodeGenerator categoryCodeGenerator) {
+		return new CategoryFactory(categoryCodeGenerator);
 	}
 
 	@Bean

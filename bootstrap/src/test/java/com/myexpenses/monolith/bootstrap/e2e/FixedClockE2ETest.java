@@ -78,4 +78,14 @@ class FixedClockE2ETest {
 				.andExpect(jsonPath("$.period.from").value("2027-01-01"))
 				.andExpect(jsonPath("$.period.to").value("2027-01-31"));
 	}
+
+	@Test
+	void categoryListingDefaultsToCurrentMonthOfBusinessClock() throws Exception {
+		mockMvc.perform(get("/api/v1/categories")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].code").value("SALARY"))
+				.andExpect(jsonPath("$.items[0].transactionCount").value(0))
+				.andExpect(jsonPath("$.items[0].total").value(0));
+		mockMvc.perform(get("/api/v1/categories?yearMonth=2026-12")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].transactionCount").value(1));
+	}
 }

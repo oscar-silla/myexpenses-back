@@ -34,12 +34,16 @@ class ArchitectureRulesTest {
 			.should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta..",
 					"org.hibernate..", "com.fasterxml..", "org.slf4j..");
 
-	// 3. Application sin framework ni infraestructura
+	// 3. Application sin framework (salvo @Transactional de spring-tx) ni infraestructura
 	@ArchTest
-	static final ArchRule applicationIsInfrastructureFree = noClasses().that()
-			.resideInAPackage(BASE + ".application..")
-			.should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.persistence..",
-					"jakarta.servlet..", "..infrastructure..", "..bootstrap..");
+	static final ArchRule applicationIsInfrastructureFree = ApplicationLayerRules
+			.applicationFrameworkFree(BASE + ".application..");
+
+	// 3b. @Transactional solo en @UseCase, nunca en @ApplicationService
+	@ArchTest
+	static final ArchRule transactionalOnlyInUseCases = ApplicationLayerRules.TRANSACTIONAL_ONLY_IN_USE_CASES;
+	@ArchTest
+	static final ArchRule serviceNotTransactional = ApplicationLayerRules.SERVICE_NOT_TRANSACTIONAL;
 
 	// 4. rest <-> persistence
 	@ArchTest

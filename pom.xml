@@ -26,10 +26,16 @@
 		<java.version>25</java.version>
 		<archunit.version>1.4.1</archunit.version>
 		<openapi-generator.version>7.10.0</openapi-generator.version>
+		<mapstruct.version>1.6.3</mapstruct.version>
 	</properties>
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>org.mapstruct</groupId>
+				<artifactId>mapstruct</artifactId>
+				<version>${mapstruct.version}</version>
+			</dependency>
 			<dependency>
 				<groupId>com.myexpenses</groupId>
 				<artifactId>domain</artifactId>

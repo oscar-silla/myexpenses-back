@@ -36,9 +36,9 @@ public class ListTransactionsUseCase implements ListTransactionsInputPort {
         DateRange range = dateRangeFactory.create(query.period());
         log.info("Listing transactions from={} to={} type={} page={} size={}",
                 range.from(), range.to(), query.type(), query.pageQuery().page(), query.pageQuery().size());
-        PageResult<Transaction> result = query.type()
-                .map(type -> transactionPersistencePort.findByPeriodAndType(range, type, query.pageQuery()))
-                .orElseGet(() -> transactionPersistencePort.findByPeriod(range, query.pageQuery()));
+        PageResult<Transaction> result = query.type() == null
+                ? transactionPersistencePort.findByPeriod(range, query.pageQuery())
+                : transactionPersistencePort.findByPeriodAndType(range, query.type(), query.pageQuery());
         CategoryCatalog catalog = categoryCatalogService.loadCatalog();
         PageResult<TransactionView> views =
                 result.map(tx -> new TransactionView(tx, catalog.getRequired(tx.categoryKey())));

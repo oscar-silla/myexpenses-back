@@ -6,6 +6,7 @@ import com.myexpenses.monolith.domain.category.CategoryFactory;
 import com.myexpenses.monolith.domain.category.CategoryKey;
 import com.myexpenses.monolith.domain.category.HexColor;
 import com.myexpenses.monolith.infrastructure.persistence.entity.CategoryEntity;
+import com.myexpenses.monolith.infrastructure.persistence.entity.CategoryJpaId;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -17,5 +18,14 @@ public class CategoryEntityMapper {
                 e.getName(),
                 new HexColor(e.getColor().trim()),
                 e.getSortOrder());
+    }
+
+    public CategoryEntity toEntity(Category c) {
+        CategoryEntity e = new CategoryEntity();
+        e.setId(new CategoryJpaId(c.key().code().value(), c.key().type()));
+        e.setName(c.name());
+        e.setColor(c.color().value());
+        e.setSortOrder((short) c.sortOrder());
+        return e;
     }
 }
