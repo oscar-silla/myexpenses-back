@@ -1,9 +1,11 @@
 package com.myexpenses.monolith.bootstrap.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.myexpenses.monolith.application.common.stereotype.ApplicationService;
 import com.myexpenses.monolith.application.common.stereotype.UseCase;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -60,6 +62,48 @@ final class ApplicationLayerRules {
 					if (pattern.matcher(item.getSimpleName()).matches()) {
 						events.add(SimpleConditionEvent.violated(item,
 								item.getName() + " has a technology in its port name"));
+					}
+				}
+			});
+
+	/** Regla 3: sin Spring (salvo {@code transaction.annotation}), JPA, servlet, infraestructura ni bootstrap. */
+	static ArchRule applicationFrameworkFree(String applicationPackage) {
+		return noClasses().that().resideInAPackage(applicationPackage)
+				.should().dependOnClassesThat(
+						JavaClass.Predicates.resideInAPackage("org.springframework..")
+								.and(DescribedPredicate.not(JavaClass.Predicates
+										.resideInAPackage("org.springframework.transaction.annotation..")))
+								.or(JavaClass.Predicates.resideInAnyPackage("jakarta.persistence..",
+										"jakarta.servlet..", "..infrastructure..", "..bootstrap..")));
+	}
+
+	static final String TRANSACTIONAL ="org.springframework.transaction.annotation.Transactional";
+
+	/** {@code @Transactional} (clase o metodos) solo en clases {@code @UseCase} de application. */
+	static final ArchRule TRANSACTIONAL_ONLY_IN_USE_CASES = classes().that()
+			.resideInAPackage("..application..")
+			.should(new ArchCondition<JavaClass>("use @Transactional only when annotated with @UseCase") {
+				@Override
+				public void check(JavaClass item, ConditionEvents events) {
+					boolean transactional = item.isAnnotatedWith(TRANSACTIONAL)
+							|| item.getMethods().stream().anyMatch(m -> m.isAnnotatedWith(TRANSACTIONAL));
+					if (transactional && !item.isAnnotatedWith(UseCase.class)) {
+						events.add(SimpleConditionEvent.violated(item,
+								item.getName() + " uses @Transactional but is not a @UseCase"));
+					}
+				}
+			});
+
+	/** {@code @Transactional} nunca en un {@code @ApplicationService}. */
+	static final ArchRule SERVICE_NOT_TRANSACTIONAL = classes().that().areAnnotatedWith(ApplicationService.class)
+			.should(new ArchCondition<JavaClass>("not use @Transactional") {
+				@Override
+				public void check(JavaClass item, ConditionEvents events) {
+					boolean transactional = item.isAnnotatedWith(TRANSACTIONAL)
+							|| item.getMethods().stream().anyMatch(m -> m.isAnnotatedWith(TRANSACTIONAL));
+					if (transactional) {
+						events.add(SimpleConditionEvent.violated(item,
+								item.getName() + " is an @ApplicationService and uses @Transactional"));
 					}
 				}
 			});

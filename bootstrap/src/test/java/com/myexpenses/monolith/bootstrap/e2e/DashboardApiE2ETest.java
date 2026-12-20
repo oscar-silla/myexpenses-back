@@ -195,18 +195,18 @@ class DashboardApiE2ETest {
 	}
 
 	@Test
-	void postWithUnknownCategoryReturns422() throws Exception {
+	void postWithUnknownCategoryReturns404() throws Exception {
 		postJson("""
 				{"type":"EXPENSE","amount":10,"categoryCode":"NOPE","description":"x"}
-				""").andExpect(status().isUnprocessableContent())
+				""").andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
 	}
 
 	@Test
-	void postWithCategoryOfOtherTypeReturns422() throws Exception {
+	void postWithCategoryOfOtherTypeReturns404() throws Exception {
 		postJson("""
 				{"type":"EXPENSE","amount":10,"categoryCode":"SALARY","description":"x"}
-				""").andExpect(status().isUnprocessableContent())
+				""").andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
 	}
 

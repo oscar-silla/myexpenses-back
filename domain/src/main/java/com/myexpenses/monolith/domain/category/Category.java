@@ -14,4 +14,14 @@ public record Category(CategoryKey key, String name, HexColor color, int sortOrd
     public boolean accepts(TransactionType type) {
         return key.type() == type;
     }
+
+    public Category rename(CategoryName newName) {
+        Objects.requireNonNull(newName, "newName");
+        return new Category(key, newName.value(), color, sortOrder);
+    }
+
+    public Category recolor(HexColor newColor) {
+        Objects.requireNonNull(newColor, "newColor");
+        return new Category(key, name, newColor, sortOrder);
+    }
 }

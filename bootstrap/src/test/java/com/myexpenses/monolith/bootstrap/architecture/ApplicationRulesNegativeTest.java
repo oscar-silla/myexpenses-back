@@ -74,6 +74,28 @@ class ApplicationRulesNegativeTest {
 	}
 
 	@Test
+	void transactionalOutsideUseCaseIsRejectedButUseCaseAllowed() {
+		assertFlags(ApplicationLayerRules.TRANSACTIONAL_ONLY_IN_USE_CASES, "TransactionalService",
+				"TransactionalUseCase", "GoodUseCase");
+		List<String> details = details(ApplicationLayerRules.TRANSACTIONAL_ONLY_IN_USE_CASES);
+		assertThat(details).anyMatch(d -> d.contains("PlainTransactionalClass"));
+		assertThat(details).anyMatch(d -> d.contains("TransactionalAnnotationUser"));
+	}
+
+	@Test
+	void transactionalApplicationServiceIsRejected() {
+		assertFlags(ApplicationLayerRules.SERVICE_NOT_TRANSACTIONAL, "TransactionalService",
+				"GoodService", "TransactionalUseCase");
+	}
+
+	@Test
+	void springOtherThanTransactionAnnotationIsRejectedInApplication() {
+		ArchRule rule = ApplicationLayerRules.applicationFrameworkFree("..archfixtures.application..");
+		assertFlags(rule, "SpringComponentUser", "TransactionalUseCase", "TransactionalAnnotationUser",
+				"PlainTransactionalClass", "GoodUseCase");
+	}
+
+	@Test
 	void portsWithTechnologyInNameAreRejected() {
 		assertFlags(ApplicationLayerRules.PORTS_WITHOUT_TECHNOLOGY_IN_NAME, "JpaUserPersistencePort",
 				"CleanPersistencePort", "OwnPort");

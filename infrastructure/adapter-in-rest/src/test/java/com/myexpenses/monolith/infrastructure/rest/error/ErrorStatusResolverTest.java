@@ -20,8 +20,8 @@ class ErrorStatusResolverTest {
 	}
 
 	@Test
-	void notFoundIs422() {
-		assertThat(resolver.resolve(new CategoryNotFoundException("x"))).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+	void notFoundIs404() {
+		assertThat(resolver.resolve(new CategoryNotFoundException("x"))).isEqualTo(HttpStatus.NOT_FOUND);
 	}
 
 	@Test

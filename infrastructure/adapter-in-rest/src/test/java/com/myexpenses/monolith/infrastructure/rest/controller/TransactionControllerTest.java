@@ -262,13 +262,13 @@ class TransactionControllerTest {
 	}
 
 	@Test
-	void createWithUnknownCategoryReturns422CategoryNotFound() throws Exception {
+	void createWithUnknownCategoryReturns404CategoryNotFound() throws Exception {
 		when(createTransaction.create(any()))
 				.thenThrow(new CategoryNotFoundException("No EXPENSE category with code SALARY"));
 		postJson(body("EXPENSE", "10", "SALARY", "d", null))
-				.andExpect(status().isUnprocessableContent())
+				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"))
 				.andExpect(jsonPath("$.detail").value("No EXPENSE category with code SALARY"))
 				.andExpect(jsonPath("$.instance").value(URL));

@@ -39,7 +39,8 @@ class OpenApiContractTest {
 			Set.of("get", "put", "post", "delete", "patch", "head", "options", "trace");
 	private static final Set<String> PLANNED_ERROR_CODES = Set.of(
 			"VALIDATION_ERROR", "INVALID_PERIOD", "INVALID_AMOUNT", "INVALID_DESCRIPTION",
-			"CATEGORY_NOT_FOUND", "INTERNAL_ERROR");
+			"CATEGORY_NOT_FOUND", "CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "INTERNAL_ERROR");
+	private static final String CATEGORY_ITEM_PATH = "/api/v1/categories/{type}/{code}";
 
 	/** Operaciones esperadas (plan 4.1). */
 	record Expected(String operationId, String method, String path, String tag) {
@@ -48,13 +49,16 @@ class OpenApiContractTest {
 	private static final List<Expected> EXPECTED = List.of(
 			new Expected("ping", "get", "/api/v1/ping", "Ping"),
 			new Expected("listCategories", "get", "/api/v1/categories", "Categories"),
+			new Expected("createCategory", "post", "/api/v1/categories", "Categories"),
+			new Expected("updateCategory", "patch", "/api/v1/categories/{type}/{code}", "Categories"),
+			new Expected("deleteCategory", "delete", "/api/v1/categories/{type}/{code}", "Categories"),
 			new Expected("createTransaction", "post", "/api/v1/transactions", "Transactions"),
 			new Expected("listTransactions", "get", "/api/v1/transactions", "Transactions"),
 			new Expected("getPeriodSummary", "get", "/api/v1/transactions/summary", "Statistics"),
 			new Expected("getCategoryBreakdown", "get", "/api/v1/transactions/by-category", "Statistics"));
 
 	private static final List<String> PATHS = List.of(
-			"/api/v1/ping", "/api/v1/categories", "/api/v1/transactions",
+			"/api/v1/ping", "/api/v1/categories", "/api/v1/categories/{type}/{code}", "/api/v1/transactions",
 			"/api/v1/transactions/summary", "/api/v1/transactions/by-category");
 
 	private static Map<String, Object> spec;
@@ -104,12 +108,102 @@ class OpenApiContractTest {
 	}
 
 	@Test
-	void noUpdateOrDeleteOperationIsExposed() {
+	void updateAndDeleteExistOnlyForCategories() {
 		for (String path : PATHS) {
-			assertThat(methodsOf(path)).as("metodos de %s", path)
-					.doesNotContain("put", "patch", "delete");
+			assertThat(methodsOf(path)).as("metodos de %s", path).doesNotContain("put");
+			if (!path.equals(CATEGORY_ITEM_PATH)) {
+				assertThat(methodsOf(path)).as("metodos de %s", path).doesNotContain("patch", "delete");
+			}
 		}
 		assertThat(methodsOf("/api/v1/transactions")).containsExactlyInAnyOrder("get", "post");
+		assertThat(methodsOf("/api/v1/categories")).containsExactlyInAnyOrder("get", "post");
+		assertThat(methodsOf(CATEGORY_ITEM_PATH)).containsExactlyInAnyOrder("delete", "patch");
+	}
+
+	@Test
+	void categoryItemPathParametersAreTypeEnumAndBoundedCode() {
+		Map<String, Object> type = param(CATEGORY_ITEM_PATH, "patch", "type");
+		assertThat(type.get("in")).isEqualTo("path");
+		assertThat(isRequired(type)).isTrue();
+		assertThat(enumOf(paramSchema(CATEGORY_ITEM_PATH, "patch", "type"))).containsExactly("INCOME", "EXPENSE");
+		Map<String, Object> code = param(CATEGORY_ITEM_PATH, "delete", "code");
+		assertThat(code.get("in")).isEqualTo("path");
+		assertThat(isRequired(code)).isTrue();
+		assertThat(number(paramSchema(CATEGORY_ITEM_PATH, "delete", "code").get("minLength"))).isEqualTo(1);
+		assertThat(number(paramSchema(CATEGORY_ITEM_PATH, "delete", "code").get("maxLength"))).isEqualTo(32);
+	}
+
+	@Test
+	void deleteTransactionsIsOptionalBooleanDefaultingToFalse() {
+		Map<String, Object> param = param(CATEGORY_ITEM_PATH, "delete", "deleteTransactions");
+		assertThat(param.get("in")).isEqualTo("query");
+		assertThat(isRequired(param)).isFalse();
+		Map<String, Object> schema = paramSchema(CATEGORY_ITEM_PATH, "delete", "deleteTransactions");
+		assertThat(schema.get("type")).isEqualTo("boolean");
+		assertThat(schema.get("default")).isEqualTo(false);
+	}
+
+	@Test
+	void deleteCategoryReturns204WithoutBody() {
+		Map<String, Object> response = response(CATEGORY_ITEM_PATH, "delete", "204");
+		assertThat(response).doesNotContainKey("content");
+	}
+
+	@Test
+	void createCategoryReturns201WithLocationHeader() {
+		Map<String, Object> headers = asMap(response("/api/v1/categories", "post", "201").get("headers"), "headers 201");
+		assertThat(asMap(headers.get("Location"), "Location").get("schema")).isNotNull();
+	}
+
+	@Test
+	void createAndUpdateCategoryBodiesAreRequiredJson() {
+		Map<String, Object> create = asMap(operation("/api/v1/categories", "post").get("requestBody"), "requestBody");
+		assertThat(create.get("required")).isEqualTo(true);
+		assertThat(contentSchemaRef(create, JSON)).isEqualTo("#/components/schemas/CreateCategoryCommand");
+		Map<String, Object> update = asMap(operation(CATEGORY_ITEM_PATH, "patch").get("requestBody"), "requestBody");
+		assertThat(update.get("required")).isEqualTo(true);
+		assertThat(contentSchemaRef(update, JSON)).isEqualTo("#/components/schemas/UpdateCategoryCommand");
+	}
+
+	@Test
+	void createCategoryCommandRequiresNameTypeAndColorWithNameOneToSixty() {
+		assertThat(requiredOf(schema("CreateCategoryCommand"))).containsExactlyInAnyOrder("name", "type", "color");
+		Map<String, Object> name = property("CreateCategoryCommand", "name");
+		assertThat(number(name.get("minLength"))).isEqualTo(1);
+		assertThat(number(name.get("maxLength"))).isEqualTo(60);
+		assertThat(enumOf(property("CreateCategoryCommand", "type"))).containsExactly("INCOME", "EXPENSE");
+		assertThat(property("CreateCategoryCommand", "color").get("pattern")).isEqualTo("^#[0-9A-F]{6}$");
+	}
+
+	@Test
+	void updateCategoryCommandHasOptionalFieldsAndMinPropertiesOne() {
+		Map<String, Object> schema = schema("UpdateCategoryCommand");
+		assertThat(requiredOf(schema)).isEmpty();
+		assertThat(number(schema.get("minProperties"))).isEqualTo(1);
+		assertThat(asMap(schema.get("properties"), "props").keySet()).containsExactlyInAnyOrder("name", "color");
+		assertThat(number(property("UpdateCategoryCommand", "name").get("maxLength"))).isEqualTo(60);
+		assertThat(property("UpdateCategoryCommand", "color").get("pattern")).isEqualTo("^#[0-9A-F]{6}$");
+	}
+
+	@Test
+	void categoryQueryRequiresUsageFieldsAndListItemsReferenceIt() {
+		assertThat(requiredOf(schema("CategoryQuery")))
+				.containsExactlyInAnyOrder("code", "name", "type", "color", "transactionCount", "total", "currency");
+		Map<String, Object> items = asMap(property("CategoryListResponse", "items").get("items"), "items");
+		assertThat(items.get("$ref")).isEqualTo("#/components/schemas/CategoryQuery");
+	}
+
+	@Test
+	void notFoundAndConflictResponsesAreMappedPerOperation() {
+		Map<String, Object> patch = asMap(operation(CATEGORY_ITEM_PATH, "patch").get("responses"), "r");
+		Map<String, Object> del = asMap(operation(CATEGORY_ITEM_PATH, "delete").get("responses"), "r");
+		Map<String, Object> post = asMap(operation("/api/v1/categories", "post").get("responses"), "r");
+		for (Map<String, Object> r : List.of(patch, del)) {
+			assertThat(asMap(r.get("404"), "404").get("$ref")).isEqualTo("#/components/responses/NotFound");
+			assertThat(asMap(r.get("409"), "409").get("$ref")).isEqualTo("#/components/responses/Conflict");
+		}
+		assertThat(asMap(post.get("409"), "409").get("$ref")).isEqualTo("#/components/responses/Conflict");
+		assertThat(post).doesNotContainKey("404");
 	}
 
 	@ParameterizedTest(name = "{0} = {1} {2} [tag {3}]")
@@ -172,7 +266,8 @@ class OpenApiContractTest {
 				"TransactionPageResponse", List.of("period", "items", "page", "size", "totalElements", "totalPages"),
 				"PeriodSummaryResponse", List.of("period", "currency", "totalIncome", "totalExpense", "balance"),
 				"CategoryBreakdownResponse", List.of("period", "currency", "groups"),
-				"CategoryListResponse", List.of("items"));
+				"CategoryListResponse", List.of("items"),
+				"Category", List.of("code", "name", "type", "color"));
 		expected.forEach((name, required) ->
 				assertThat(requiredOf(schema(name))).as("required de %s", name)
 						.containsExactlyInAnyOrderElementsOf(required));
@@ -351,13 +446,28 @@ class OpenApiContractTest {
 	}
 
 	@Test
-	void unprocessableEntityOnlyOnCreateTransaction() {
+	void noOperationDeclares422AndUnprocessableEntityComponentIsGone() {
 		for (Expected e : EXPECTED) {
 			boolean has422 = asMap(operation(e.path(), e.method()).get("responses"), "responses")
 					.containsKey("422");
-			assertThat(has422).as("422 en %s", e.operationId())
-					.isEqualTo(e.operationId().equals("createTransaction"));
+			assertThat(has422).as("422 en %s", e.operationId()).isFalse();
 		}
+		assertThat(rawText).doesNotContain("UnprocessableEntity");
+	}
+
+	@Test
+	void notFoundResponseMentionsCategoryNotFound() {
+		Map<String, Object> notFound = asMap(
+				asMap(asMap(spec.get("components"), "components").get("responses"), "responses").get("NotFound"),
+				"NotFound");
+		assertThat(String.valueOf(notFound.get("description"))).contains("CATEGORY_NOT_FOUND");
+		assertThat(notFound.toString()).contains("CATEGORY_NOT_FOUND");
+	}
+
+	@Test
+	void createTransactionDeclaresNotFoundReference() {
+		Map<String, Object> r = asMap(operation("/api/v1/transactions", "post").get("responses"), "r");
+		assertThat(asMap(r.get("404"), "404").get("$ref")).isEqualTo("#/components/responses/NotFound");
 	}
 
 	@Test
@@ -404,7 +514,8 @@ class OpenApiContractTest {
 			used.add(m.group(1));
 		}
 		assertThat(used).isNotEmpty().isSubsetOf(PLANNED_ERROR_CODES);
-		assertThat(used).containsAll(List.of("VALIDATION_ERROR", "INVALID_PERIOD", "CATEGORY_NOT_FOUND", "INTERNAL_ERROR"));
+		assertThat(used).containsAll(List.of("VALIDATION_ERROR", "INVALID_PERIOD", "CATEGORY_NOT_FOUND",
+				"CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "INTERNAL_ERROR"));
 	}
 
 	@Test
@@ -434,6 +545,8 @@ class OpenApiContractTest {
 		return Stream.of(
 				Arguments.of("get", "/api/v1/ping", "200", "PingResponse"),
 				Arguments.of("get", "/api/v1/categories", "200", "CategoryListResponse"),
+				Arguments.of("post", "/api/v1/categories", "201", "Category"),
+				Arguments.of("patch", "/api/v1/categories/{type}/{code}", "200", "Category"),
 				Arguments.of("post", "/api/v1/transactions", "201", "TransactionResponse"),
 				Arguments.of("get", "/api/v1/transactions", "200", "TransactionPageResponse"),
 				Arguments.of("get", "/api/v1/transactions/summary", "200", "PeriodSummaryResponse"),
@@ -442,6 +555,7 @@ class OpenApiContractTest {
 
 	static Stream<Arguments> periodOperations() {
 		return Stream.of(
+				Arguments.of("get", "/api/v1/categories"),
 				Arguments.of("get", "/api/v1/transactions"),
 				Arguments.of("get", "/api/v1/transactions/summary"),
 				Arguments.of("get", "/api/v1/transactions/by-category"));
@@ -457,7 +571,10 @@ class OpenApiContractTest {
 	static Stream<Arguments> operationsWithExpectedErrors() {
 		return Stream.of(
 				Arguments.of("get", "/api/v1/categories", List.of("400", "500")),
-				Arguments.of("post", "/api/v1/transactions", List.of("400", "422", "500")),
+				Arguments.of("post", "/api/v1/categories", List.of("400", "409", "500")),
+				Arguments.of("patch", "/api/v1/categories/{type}/{code}", List.of("400", "404", "409", "500")),
+				Arguments.of("delete", "/api/v1/categories/{type}/{code}", List.of("400", "404", "409", "500")),
+				Arguments.of("post", "/api/v1/transactions", List.of("400", "404", "500")),
 				Arguments.of("get", "/api/v1/transactions", List.of("400", "500")),
 				Arguments.of("get", "/api/v1/transactions/summary", List.of("400", "500")),
 				Arguments.of("get", "/api/v1/transactions/by-category", List.of("400", "500")));
