@@ -7,6 +7,7 @@ La sesión principal orquesta; no implementa directamente. Flujo por cada funcio
 
 1. **myexpenses-planner** (opus) → plan con tareas T1..Tn marcadas `simple`/`compleja`.
    Para peticiones sencillas, lanzarlo con `model: sonnet`.
+   El plan se documenta siempre copiando `.claude/templates/proposal-template.html` a `docs/plans/<slug>-plan.html` y rellenando sus claves y huecos (fragmentos en `.claude/templates/proposal-snippets.html`); nunca se reescribe el HTML desde cero.
 2. **myexpenses-developer** (sonnet) → implementa una tarea cada vez.
 3. **myexpenses-tester** (sonnet; valorar `model: haiku` en tareas triviales) → tests y ejecución. Si reporta bugs de producción, volver al developer.
 4. **myexpenses-documenter** (sonnet, MCP `atlassian-personal`) → registra el hito en el espacio Confluence `MyExpenses`.

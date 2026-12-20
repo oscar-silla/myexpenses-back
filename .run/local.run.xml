@@ -2,6 +2,7 @@
   <configuration default="false" name="local" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="com.myexpenses.monolith.bootstrap.MonolithApplication" />
     <module name="bootstrap" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=demo" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>
