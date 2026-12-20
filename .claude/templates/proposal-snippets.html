@@ -1,0 +1,70 @@
+<!--
+  FRAGMENTOS REUTILIZABLES para rellenar los SLOT de proposal-template.html.
+  Cada fragmento va entre un comentario SNIPPET:nombre y un comentario /SNIPPET. El planner copia el
+  contenido (sin los marcadores), sustituye las {{CLAVES}} y lo inserta tantas veces como haga falta en
+  lugar del comentario SLOT:nombre correspondiente. Este fichero NO se publica ni se edita.
+-->
+
+<!-- SNIPPET:li -->
+<li>{{TEXT}}</li>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:cambio-row (envolver en <table><tr><th>Ámbito</th><th>Cambio</th></tr> ... </table>) -->
+<tr><td>{{AREA}}</td><td>{{CHANGE}}</td></tr>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:decision-row -->
+<tr id="{{DECISION_ID}}"><td>{{DECISION_ID}}</td><td>{{DECISION}}</td><td>{{WHY}}</td><td>{{DISCARDED}}</td></tr>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:task
+  {{TASK_ID}}: t1, t2...  (minúscula, para el ancla). {{TASK_LABEL}}: T1, T2...
+  {{COMPLEXITY}}: simple | compleja (la misma palabra en la clase del tag y en el texto).
+  {{TASK_FILES}}, {{TASK_ACCEPTANCE}}, {{TASK_TESTS}} son listas <li>...</li> (snippet "li").
+-->
+<div class="task" id="{{TASK_ID}}">
+<h3>{{TASK_LABEL}} - {{TASK_TITLE}} <span class="tag {{COMPLEXITY}}">{{COMPLEXITY}}</span></h3>
+<p><strong>Alcance:</strong> {{TASK_SCOPE}}</p>
+<h4>Ficheros a crear / modificar</h4>
+<ul>{{TASK_FILES}}</ul>
+<p><strong>Dependencias:</strong> {{TASK_DEPENDS}}</p>
+<h4>Criterios de aceptación</h4>
+<ul>{{TASK_ACCEPTANCE}}</ul>
+<h4>Tests esperados (tester)</h4>
+<ul>{{TASK_TESTS}}</ul>
+</div>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:wave-row -->
+<tr><td>{{WAVE}}</td><td>{{WAVE_TASKS}}</td><td>{{WAVE_NOTES}}</td></tr>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:risk -->
+<div class="risk" id="{{RISK_ID}}"><strong>{{RISK_TITLE}}.</strong> {{RISK_DETAIL}} <em>Mitigación:</em> {{RISK_MITIGATION}}</div>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:open-row (STATE: Resuelto | Abierto) -->
+<tr id="{{OPEN_ID}}"><td>{{OPEN_ID}}</td><td>{{OPEN_POINT}}</td><td>{{STATE}}</td><td>{{OPEN_DETAIL}}</td></tr>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:note -->
+<div class="note">{{NOTE}}</div>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:code-block -->
+<pre><code>{{CODE}}</code></pre>
+<!-- /SNIPPET -->
+
+<!-- SNIPPET:sequence
+  Un diagrama de secuencia UML (Mermaid) por flujo relevante. {{SEQ_ID}}: s1, s2... {{SEQ_TITLE}}: nombre del flujo.
+  {{SEQ_MERMAID}}: texto Mermaid (sequenceDiagram). Escapar "<" como &lt; y "&" como &amp; (las flechas "->>" y "-->>" valen tal cual).
+-->
+<figure class="seq" id="{{SEQ_ID}}">
+<figcaption>{{SEQ_TITLE}}</figcaption>
+<pre class="mermaid">
+sequenceDiagram
+{{SEQ_MERMAID}}
+</pre>
+<p>{{SEQ_NOTES}}</p>
+</figure>
+<!-- /SNIPPET -->

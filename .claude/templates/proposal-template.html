@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  PLANTILLA BASE DE PROPUESTA/PLAN (myexpenses-planner)
+  NO se edita esta plantilla al planificar: se COPIA a docs/plans/<slug>-plan.html y se rellena la copia.
+
+  Convenciones:
+  - claves escalares: nombre en MAYUSCULAS entre llaves dobles; texto inline; una edición por clave.
+  - comentario SLOT:nombre  hueco de contenido repetible o libre (comentario HTML con el texto SLOT:nombre). Se reemplaza por una o varias
+                           instancias de los fragmentos de .claude/templates/proposal-snippets.html
+                           (o por HTML libre cuando el hueco es "libre").
+  - Los id="..." de las secciones son fijos (los enlaza el índice). No renombrarlos ni borrarlos:
+    si una sección no aplica, escribir <p>No aplica.</p> en su hueco.
+  - Al terminar no debe quedar ninguna clave escalar ni ningún comentario de hueco en la copia.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyExpenses - {{TITLE}}</title>
+<style>
+  :root { --fg:#1f1f1f; --muted:#6b6b6b; --line:#e3e0da; --bg:#fbfaf7; --accent:#22553B; --warn:#A23E28; --code:#f3f1ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 Georgia, "Times New Roman", serif; color:var(--fg); background:var(--bg); }
+  main { max-width:1100px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:2rem; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:1.45rem; border-bottom:2px solid var(--fg); padding-bottom:4px; margin-top:48px; }
+  h3 { font-size:1.12rem; margin-top:28px; }
+  h4 { font-size:1rem; margin:18px 0 6px; }
+  p.meta { color:var(--muted); margin:0 0 24px; font-style:italic; }
+  code, pre { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size:.86em; }
+  code { background:var(--code); padding:1px 4px; border-radius:3px; }
+  pre { background:var(--code); border:1px solid var(--line); padding:12px 14px; overflow:auto; border-radius:4px; line-height:1.4; }
+  pre code { background:none; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:.92rem; font-family: system-ui, "Segoe UI", sans-serif; }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:#efece5; }
+  nav.toc { background:#fff; border:1px solid var(--line); padding:12px 20px; border-radius:4px; font-family: system-ui, "Segoe UI", sans-serif; font-size:.93rem; }
+  nav.toc ol { margin:6px 0; padding-left:20px; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font:600 .75rem system-ui, sans-serif; color:#fff; }
+  .simple { background:var(--accent); }
+  .compleja { background:var(--warn); }
+  .opt { background:#7A7368; }
+  .note { border-left:4px solid var(--accent); background:#fff; padding:8px 14px; margin:14px 0; }
+  .risk { border-left:4px solid var(--warn); background:#fff; padding:8px 14px; margin:14px 0; }
+  .task { background:#fff; border:1px solid var(--line); border-radius:4px; padding:4px 16px 12px; margin:16px 0; }
+  .task h3 { margin-top:12px; }
+  figure.seq { background:#fff; border:1px solid var(--line); border-radius:4px; padding:8px 16px 12px; margin:16px 0; overflow:auto; }
+  figure.seq figcaption { font:600 .95rem system-ui, sans-serif; margin:6px 0; }
+  pre.mermaid { background:none; border:none; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="titulo">{{TITLE}}</h1>
+<p class="meta" id="meta">Planner - {{VERSION}} - {{DATE}} - {{CONTEXT}}. Solo plan: no incluye código de producción.</p>
+
+<nav class="toc" id="indice">
+<strong>Índice</strong>
+<ol>
+  <li><a href="#cambios">Cambios respecto a la versión anterior</a></li>
+  <li><a href="#objetivo">Objetivo y alcance</a></li>
+  <li><a href="#estado">Estado actual del código</a></li>
+  <li><a href="#decisiones">Decisiones técnicas y alternativas descartadas</a></li>
+  <li><a href="#api">Contrato de API (API First)</a></li>
+  <li><a href="#dominio">Dominio y capa application</a></li>
+  <li><a href="#persistencia">Persistencia y migraciones Flyway</a></li>
+  <li><a href="#rest">Adaptador REST y errores</a></li>
+  <li><a href="#secuencias">Diagramas de secuencia</a></li>
+  <li><a href="#tests">Estrategia de tests</a></li>
+  <li><a href="#tareas">Tareas</a></li>
+  <li><a href="#deps">Dependencias y paralelismo</a></li>
+  <li><a href="#riesgos">Riesgos</a></li>
+  <li><a href="#abiertos">Puntos resueltos y abiertos</a></li>
+  <li><a href="#futuro">Futuro / fuera de alcance</a></li>
+  <li><a href="#doc">Para documentación</a></li>
+</ol>
+</nav>
+
+<h2 id="cambios">Cambios respecto a la versión anterior</h2>
+<!-- SLOT:cambios (libre: tabla de snippet "cambio-row" o <p>Primera versión.</p>) -->
+
+<h2 id="objetivo">1. Objetivo y alcance</h2>
+<p id="objetivo-resumen">{{SUMMARY}}</p>
+<h4>Dentro de alcance</h4>
+<ul id="alcance-dentro">
+<!-- SLOT:alcance-dentro (snippet "li") -->
+</ul>
+<h4>Fuera de alcance</h4>
+<ul id="alcance-fuera">
+<!-- SLOT:alcance-fuera (snippet "li") -->
+</ul>
+
+<h2 id="estado">2. Estado actual del código</h2>
+<!-- SLOT:estado (libre; hallazgos verificados contra el código real, con rutas) -->
+
+<h2 id="decisiones">3. Decisiones técnicas y alternativas descartadas</h2>
+<table id="tabla-decisiones">
+<tr><th>Id</th><th>Decisión</th><th>Motivo</th><th>Alternativa descartada</th></tr>
+<!-- SLOT:decisiones (snippet "decision-row") -->
+</table>
+
+<h2 id="api">4. Contrato de API (API First)</h2>
+<!-- SLOT:api (libre; operaciones, esquemas, respuestas; o <p>No aplica.</p>) -->
+
+<h2 id="dominio">5. Dominio y capa application</h2>
+<!-- SLOT:dominio (libre; clases, puertos in/out, casos de uso, servicios) -->
+
+<h2 id="persistencia">6. Persistencia y migraciones Flyway</h2>
+<!-- SLOT:persistencia (libre; entidades, consultas, migraciones, índices; o <p>No aplica.</p>) -->
+
+<h2 id="rest">7. Adaptador REST y errores</h2>
+<!-- SLOT:rest (libre; controllers, mappers, mapeo de errores) -->
+
+<h2 id="secuencias">8. Diagramas de secuencia</h2>
+<!-- SLOT:secuencias (snippet "sequence", uno por flujo relevante; o <p>No aplica.</p> si no hay flujo con varias capas/colaboradores) -->
+
+<h2 id="tests">9. Estrategia de tests</h2>
+<!-- SLOT:tests (libre; qué corresponde al tester, tests existentes afectados) -->
+
+<h2 id="tareas">10. Tareas {{TASK_RANGE}}</h2>
+<!-- SLOT:tareas (snippet "task", una por tarea; ids t1, t2, ...) -->
+
+<h2 id="deps">11. Dependencias y paralelismo</h2>
+<table id="tabla-olas">
+<tr><th>Ola</th><th>Tareas</th><th>Notas</th></tr>
+<!-- SLOT:olas (snippet "wave-row") -->
+</table>
+
+<h2 id="riesgos">12. Riesgos</h2>
+<!-- SLOT:riesgos (snippet "risk", uno por riesgo) -->
+
+<h2 id="abiertos">13. Puntos resueltos y abiertos</h2>
+<table id="tabla-abiertos">
+<tr><th>Id</th><th>Punto</th><th>Estado</th><th>Detalle / recomendación</th></tr>
+<!-- SLOT:abiertos (snippet "open-row") -->
+</table>
+
+<h2 id="futuro">14. Futuro / fuera de alcance</h2>
+<ul id="lista-futuro">
+<!-- SLOT:futuro (snippet "li") -->
+</ul>
+
+<h2 id="doc">15. Para documentación</h2>
+<p>Hitos que debe registrar el agente de documentación:</p>
+<ul id="lista-doc">
+<!-- SLOT:doc (snippet "li") -->
+</ul>
+</main>
+<!-- Render de diagramas: requiere conexión. Sin ella se ve el texto Mermaid de cada diagrama (legible tal cual). -->
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+</script>
+</body>
+</html>
