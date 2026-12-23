@@ -106,6 +106,9 @@ Base: `http://localhost:8080/api/v1`. El "hoy" de negocio usa la zona `Europe/Ma
 | POST | `/transactions` | Crea una transacción (`date` opcional: por defecto hoy) |
 | GET | `/transactions/summary` | Ingresos, gastos y balance del periodo |
 | GET | `/transactions/by-category` | Totales y porcentajes por categoría |
+| GET | `/transactions/{id}` | Detalle de una transacción |
+| PUT | `/transactions/{id}` | Edita una transacción (todos los campos obligatorios) |
+| DELETE | `/transactions/{id}` | Elimina una transacción |
 
 El periodo se indica con `yearMonth=YYYY-MM` o con `from` + `to` (excluyentes); si se omite, se usa el mes actual.
 

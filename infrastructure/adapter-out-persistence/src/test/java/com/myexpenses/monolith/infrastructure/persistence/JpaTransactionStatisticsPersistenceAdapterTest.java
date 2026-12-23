@@ -138,4 +138,25 @@ class JpaTransactionStatisticsPersistenceAdapterTest extends AbstractPostgresIT 
         assertThat(byCode(stats.sumByCategory(DECEMBER, TransactionType.EXPENSE)).get("HOUSING").amount().toPlainString())
                 .isEqualTo("0.30");
     }
+
+    @Test
+    void totalsReflectEditionAndDeletionOfATransaction() {
+        Transaction groceries = expense("100.00", "GROCERIES", dec(5));
+        Transaction leisure = expense("40.00", "LEISURE", dec(6));
+        save(groceries, leisure);
+
+        persistence.update(new Transaction(groceries.id(), TransactionType.INCOME,
+                Money.eur(new BigDecimal("70.00")), new com.myexpenses.monolith.domain.category.CategoryCode("SALARY"),
+                groceries.description(), dec(7), groceries.createdAt()));
+
+        assertThat(stats.sumByType(DECEMBER))
+                .containsEntry(TransactionType.INCOME, Money.eur(new BigDecimal("70.00")))
+                .containsEntry(TransactionType.EXPENSE, Money.eur(new BigDecimal("40.00")));
+        assertThat(byCode(stats.sumByCategory(DECEMBER, TransactionType.EXPENSE))).containsOnlyKeys("LEISURE");
+
+        persistence.delete(leisure.id());
+
+        assertThat(stats.sumByType(DECEMBER)).containsOnlyKeys(TransactionType.INCOME);
+        assertThat(stats.sumByCategory(DECEMBER, TransactionType.EXPENSE)).isEmpty();
+    }
 }

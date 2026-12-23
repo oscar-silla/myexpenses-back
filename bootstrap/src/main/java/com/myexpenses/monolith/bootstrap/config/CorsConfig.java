@@ -26,7 +26,7 @@ public class CorsConfig implements WebMvcConfigurer {
 		log.info("CORS allowed origins={}", allowedOrigins);
 		registry.addMapping("/api/**")
 				.allowedOrigins(allowedOrigins.toArray(String[]::new))
-				.allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+				.allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
 				.allowedHeaders("*")
 				.maxAge(3600);
 	}

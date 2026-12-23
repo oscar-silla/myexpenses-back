@@ -55,12 +55,23 @@ class CorsSmokeTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"PUT", "TRACE"})
+	@ValueSource(strings = {"TRACE"})
 	void preflightRejectsNotAllowedMethods(String method) throws Exception {
 		mockMvc.perform(options("/api/v1/categories/abc")
 						.header(HttpHeaders.ORIGIN, FRONT_ORIGIN)
 						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method))
 				.andExpect(status().isForbidden());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"GET", "PUT", "DELETE"})
+	void preflightAllowsTransactionItemMethods(String method) throws Exception {
+		mockMvc.perform(options("/api/v1/transactions/0b7d4c11-3f7e-4a0b-8c2d-6a9e5b1f0e29")
+						.header(HttpHeaders.ORIGIN, FRONT_ORIGIN)
+						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method))
+				.andExpect(status().isOk())
+				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT_ORIGIN))
+				.andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, containsString(method)));
 	}
 
 	@Test

@@ -8,6 +8,7 @@ import com.myexpenses.monolith.application.common.pagination.PageQuery;
 import com.myexpenses.monolith.application.common.pagination.PageResult;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.transaction.Transaction;
+import com.myexpenses.monolith.domain.transaction.TransactionId;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import com.myexpenses.monolith.infrastructure.persistence.adapter.JpaTransactionPersistenceAdapter;
 import com.myexpenses.monolith.infrastructure.persistence.mapper.TransactionEntityMapper;
@@ -253,5 +254,68 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
     @Test
     void deleteByCategoryWithoutTransactionsReturnsZero() {
         assertThat(adapter.deleteByCategory(HOUSING_KEY)).isZero();
+    }
+
+    private Transaction stored(UUID id) {
+        flushAndClear();
+        return adapter.findById(new TransactionId(id)).orElseThrow();
+    }
+
+    private int count() {
+        return jdbc.queryForObject("SELECT count(*) FROM transactions", Integer.class);
+    }
+
+    @Test
+    void findByIdReturnsTheStoredTransactionOrEmpty() {
+        Transaction original = tx(UUID.randomUUID(), TransactionType.EXPENSE, "12.50", "GROCERIES", "Pan", D15, BASE);
+        adapter.save(original);
+        flushAndClear();
+
+        assertThat(adapter.findById(original.id())).contains(original);
+        assertThat(adapter.findById(TransactionId.newId())).isEmpty();
+    }
+
+    @Test
+    void updateOverwritesEveryEditableFieldAndNeverCreatedAt() {
+        UUID id = UUID.randomUUID();
+        adapter.save(tx(id, TransactionType.EXPENSE, "12.50", "GROCERIES", "Pan", D15, BASE));
+        flushAndClear();
+
+        boolean updated = adapter.update(tx(id, TransactionType.INCOME, "99.90", "SALARY", "Paga",
+                LocalDate.of(2026, 11, 3), BASE.plusSeconds(3600)));
+
+        assertThat(updated).isTrue();
+        assertThat(stored(id)).isEqualTo(tx(id, TransactionType.INCOME, "99.90", "SALARY", "Paga",
+                LocalDate.of(2026, 11, 3), BASE));
+        assertThat(count()).isEqualTo(1);
+    }
+
+    @Test
+    void updateOfUnknownIdReturnsFalseAndInsertsNothing() {
+        assertThat(adapter.update(tx(UUID.randomUUID(), TransactionType.EXPENSE, "1.00", "HOUSING", "x", D15, BASE)))
+                .isFalse();
+        flushAndClear();
+        assertThat(count()).isZero();
+    }
+
+    @Test
+    void deleteRemovesOnlyTheGivenTransaction() {
+        UUID doomed = UUID.randomUUID();
+        UUID kept = UUID.randomUUID();
+        adapter.save(tx(doomed, TransactionType.EXPENSE, "1.00", "HOUSING", "a", D15, BASE));
+        adapter.save(tx(kept, TransactionType.EXPENSE, "2.00", "HOUSING", "b", D15, BASE));
+        flushAndClear();
+
+        assertThat(adapter.delete(new TransactionId(doomed))).isTrue();
+        flushAndClear();
+
+        assertThat(adapter.findById(new TransactionId(doomed))).isEmpty();
+        assertThat(adapter.findById(new TransactionId(kept))).isPresent();
+        assertThat(adapter.delete(new TransactionId(doomed))).isFalse();
+    }
+
+    @Test
+    void deleteOfUnknownIdReturnsFalse() {
+        assertThat(adapter.delete(TransactionId.newId())).isFalse();
     }
 }

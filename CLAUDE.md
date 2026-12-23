@@ -23,6 +23,7 @@ Se cargan automáticamente desde `.claude/rules/`:
 - `03-api-first-openapi.md` – API First con OpenAPI generator
 - `04-logging.md` – trazabilidad con `@Slf4j`
 - `05-design-principles.md` – SOLID, Strategy, factories
+- `06-persistence.md` – JPA: `@Modifying`, contexto de persistencia y tests transaccionales
 
 El planner debe diseñar cumpliéndolas; el developer las aplica y el tester verifica que no se violan (p. ej. que `application` no dependa de `infrastructure`).
 

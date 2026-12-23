@@ -56,6 +56,44 @@ class HttpErrorHandlingTest {
 	@MockitoBean
 	private GetCategoryBreakdownInputPort getCategoryBreakdown;
 
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.GetTransactionInputPort getTransaction;
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.UpdateTransactionInputPort updateTransaction;
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.DeleteTransactionInputPort deleteTransaction;
+
+	@Test
+	void summaryLiteralRouteWinsOverTransactionIdTemplate() throws Exception {
+		org.mockito.Mockito.when(getPeriodSummary.getSummary(org.mockito.ArgumentMatchers.any()))
+				.thenThrow(new com.myexpenses.monolith.domain.exception.InvalidPeriodException("probe"));
+		mockMvc.perform(get("/api/v1/transactions/summary"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+		org.mockito.Mockito.verifyNoInteractions(getTransaction);
+	}
+
+	@Test
+	void byCategoryLiteralRouteWinsOverTransactionIdTemplate() throws Exception {
+		org.mockito.Mockito.when(getCategoryBreakdown.getBreakdown(org.mockito.ArgumentMatchers.any()))
+				.thenThrow(new com.myexpenses.monolith.domain.exception.InvalidPeriodException("probe"));
+		mockMvc.perform(get("/api/v1/transactions/by-category"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+		org.mockito.Mockito.verifyNoInteractions(getTransaction);
+	}
+
+	@Test
+	void patchOnTransactionItemReturns405WithGetPutAndDeleteAllowed() throws Exception {
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.patch("/api/v1/transactions/0b7d4c11-3f7e-4a0b-8c2d-6a9e5b1f0e29"))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("GET")))
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("PUT")))
+				.andExpect(header().string(HttpHeaders.ALLOW, containsString("DELETE")))
+				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+	}
+
 	@Test
 	void unknownRouteReturns404ProblemWithNotFoundCode() throws Exception {
 		mockMvc.perform(get("/api/v1/nope"))

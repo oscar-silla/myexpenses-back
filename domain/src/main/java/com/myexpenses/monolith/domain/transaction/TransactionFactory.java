@@ -29,6 +29,7 @@ public class TransactionFactory {
                     "Category " + category.key().code().value() + " does not accept type " + type);
         }
         LocalDate effectiveDate = date != null ? date : LocalDate.now(clock);
+        Transaction.requireDateInRange(effectiveDate);
         return new Transaction(
                 TransactionId.newId(),
                 type,

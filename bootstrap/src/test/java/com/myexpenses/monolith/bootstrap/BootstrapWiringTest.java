@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.myexpenses.monolith.application.in.service.CategoryCatalogService;
 import com.myexpenses.monolith.application.in.usecase.CreateCategoryUseCase;
 import com.myexpenses.monolith.application.in.usecase.CreateTransactionUseCase;
+import com.myexpenses.monolith.application.in.usecase.UpdateTransactionUseCase;
+import com.myexpenses.monolith.application.in.usecase.GetTransactionUseCase;
+import com.myexpenses.monolith.application.in.usecase.DeleteTransactionUseCase;
 import com.myexpenses.monolith.application.in.usecase.DeleteCategoryUseCase;
 import com.myexpenses.monolith.application.in.usecase.UpdateCategoryUseCase;
 import com.myexpenses.monolith.application.out.port.CategoryQueryPersistencePort;
@@ -56,7 +59,8 @@ class BootstrapWiringTest {
 			for (Class<?> type : new Class<?>[] {CreateTransactionUseCase.class, GetCategoryBreakdownUseCase.class,
 					GetPeriodSummaryUseCase.class, ListCategoriesUseCase.class, ListTransactionsUseCase.class,
 					CategoryCatalogService.class, CreateCategoryUseCase.class, UpdateCategoryUseCase.class,
-					DeleteCategoryUseCase.class}) {
+					DeleteCategoryUseCase.class, GetTransactionUseCase.class, UpdateTransactionUseCase.class,
+					DeleteTransactionUseCase.class}) {
 				assertThat(context.getBeansOfType(type)).as(type.getSimpleName()).hasSize(1);
 			}
 		}
@@ -119,6 +123,18 @@ class BootstrapWiringTest {
 			assertThatThrownBy(() -> transactions.existsByCategory(key))
 					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
 			assertThatThrownBy(() -> transactions.deleteByCategory(key))
+					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
+		}
+
+		@Test
+		void transactionByIdStubsFailWithNoDbException() {
+			TransactionPersistencePort transactions = context.getBean(TransactionPersistencePort.class);
+			var id = com.myexpenses.monolith.domain.transaction.TransactionId.newId();
+			assertThatThrownBy(() -> transactions.findById(id))
+					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
+			assertThatThrownBy(() -> transactions.update(null))
+					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
+			assertThatThrownBy(() -> transactions.delete(id))
 					.isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("nodb");
 		}
 

@@ -12,9 +12,11 @@ import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.shared.Money;
 import com.myexpenses.monolith.domain.statistics.CategoryTotal;
 import com.myexpenses.monolith.domain.transaction.Transaction;
+import com.myexpenses.monolith.domain.transaction.TransactionId;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -68,6 +70,21 @@ public class NoDatabaseConfig {
 		return new TransactionPersistencePort() {
 			@Override
 			public Transaction save(Transaction transaction) {
+				throw noDb();
+			}
+
+			@Override
+			public Optional<Transaction> findById(TransactionId id) {
+				throw noDb();
+			}
+
+			@Override
+			public boolean update(Transaction transaction) {
+				throw noDb();
+			}
+
+			@Override
+			public boolean delete(TransactionId id) {
 				throw noDb();
 			}
 

@@ -6,7 +6,9 @@ import com.myexpenses.monolith.application.out.port.TransactionPersistencePort;
 import com.myexpenses.monolith.domain.category.CategoryKey;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.transaction.Transaction;
+import com.myexpenses.monolith.domain.transaction.TransactionId;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
+import java.util.Optional;
 import com.myexpenses.monolith.infrastructure.persistence.entity.TransactionEntity;
 import com.myexpenses.monolith.infrastructure.persistence.mapper.TransactionEntityMapper;
 import com.myexpenses.monolith.infrastructure.persistence.repository.TransactionJpaRepository;
@@ -39,6 +41,39 @@ public class JpaTransactionPersistenceAdapter implements TransactionPersistenceP
         TransactionEntity saved = repository.save(mapper.toEntity(transaction));
         log.info("Transaction persisted id={}", saved.getId());
         return mapper.toDomain(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Transaction> findById(TransactionId id) {
+        log.debug("Querying transaction id={}", id.value());
+        return repository.findById(id.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public boolean update(Transaction transaction) {
+        log.debug("Updating transaction id={}", transaction.id().value());
+        TransactionEntity entity = mapper.toEntity(transaction);
+        boolean updated = repository.updateById(
+                entity.getId(),
+                entity.getType(),
+                entity.getAmount(),
+                entity.getCurrency(),
+                entity.getCategoryCode(),
+                entity.getDescription(),
+                entity.getDate()) > 0;
+        log.info("Transaction update id={} updated={}", entity.getId(), updated);
+        return updated;
+    }
+
+    @Override
+    @Transactional
+    public boolean delete(TransactionId id) {
+        log.debug("Deleting transaction id={}", id.value());
+        boolean deleted = repository.deleteByTransactionId(id.value()) > 0;
+        log.info("Transaction delete id={} deleted={}", id.value(), deleted);
+        return deleted;
     }
 
     @Override

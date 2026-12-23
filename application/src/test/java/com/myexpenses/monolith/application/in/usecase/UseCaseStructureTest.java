@@ -3,6 +3,9 @@ package com.myexpenses.monolith.application.in.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myexpenses.monolith.application.in.port.CreateCategoryInputPort;
+import com.myexpenses.monolith.application.in.port.UpdateTransactionInputPort;
+import com.myexpenses.monolith.application.in.port.GetTransactionInputPort;
+import com.myexpenses.monolith.application.in.port.DeleteTransactionInputPort;
 import com.myexpenses.monolith.application.in.port.CreateTransactionInputPort;
 import com.myexpenses.monolith.application.in.port.DeleteCategoryInputPort;
 import com.myexpenses.monolith.application.in.port.UpdateCategoryInputPort;
@@ -17,15 +20,18 @@ import org.junit.jupiter.api.Test;
 
 class UseCaseStructureTest {
 
-	private static final Map<Class<?>, Class<?>> USE_CASES = Map.of(
-			CreateTransactionUseCase.class, CreateTransactionInputPort.class,
-			ListTransactionsUseCase.class, ListTransactionsInputPort.class,
-			GetPeriodSummaryUseCase.class, GetPeriodSummaryInputPort.class,
-			GetCategoryBreakdownUseCase.class, GetCategoryBreakdownInputPort.class,
-			ListCategoriesUseCase.class, ListCategoriesInputPort.class,
-			CreateCategoryUseCase.class, CreateCategoryInputPort.class,
-			UpdateCategoryUseCase.class, UpdateCategoryInputPort.class,
-			DeleteCategoryUseCase.class, DeleteCategoryInputPort.class);
+	private static final Map<Class<?>, Class<?>> USE_CASES = Map.ofEntries(
+			Map.entry(CreateTransactionUseCase.class, CreateTransactionInputPort.class),
+			Map.entry(ListTransactionsUseCase.class, ListTransactionsInputPort.class),
+			Map.entry(GetPeriodSummaryUseCase.class, GetPeriodSummaryInputPort.class),
+			Map.entry(GetCategoryBreakdownUseCase.class, GetCategoryBreakdownInputPort.class),
+			Map.entry(ListCategoriesUseCase.class, ListCategoriesInputPort.class),
+			Map.entry(CreateCategoryUseCase.class, CreateCategoryInputPort.class),
+			Map.entry(UpdateCategoryUseCase.class, UpdateCategoryInputPort.class),
+			Map.entry(DeleteCategoryUseCase.class, DeleteCategoryInputPort.class),
+			Map.entry(GetTransactionUseCase.class, GetTransactionInputPort.class),
+			Map.entry(UpdateTransactionUseCase.class, UpdateTransactionInputPort.class),
+			Map.entry(DeleteTransactionUseCase.class, DeleteTransactionInputPort.class));
 
 	@Test
 	void eachUseCaseImplementsItsInputPort() {
