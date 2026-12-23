@@ -39,7 +39,7 @@ class OpenApiContractTest {
 			Set.of("get", "put", "post", "delete", "patch", "head", "options", "trace");
 	private static final Set<String> PLANNED_ERROR_CODES = Set.of(
 			"VALIDATION_ERROR", "INVALID_PERIOD", "INVALID_AMOUNT", "INVALID_DESCRIPTION",
-			"CATEGORY_NOT_FOUND", "CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "TRANSACTION_NOT_FOUND", "INTERNAL_ERROR");
+			"INVALID_DATE", "CATEGORY_NOT_FOUND", "CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "TRANSACTION_NOT_FOUND", "INTERNAL_ERROR");
 	private static final String CATEGORY_ITEM_PATH = "/api/v1/categories/{type}/{code}";
 	private static final String TRANSACTION_ITEM_PATH = "/api/v1/transactions/{id}";
 

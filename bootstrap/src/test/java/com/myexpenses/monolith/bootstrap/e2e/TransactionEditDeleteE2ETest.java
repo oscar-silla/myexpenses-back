@@ -144,4 +144,16 @@ class TransactionEditDeleteE2ETest {
 				.andExpect(jsonPath("$.amount").value(10.00))
 				.andExpect(jsonPath("$.description").value("Cine"));
 	}
+
+	@Test
+	void storedDateOutOfRangeIsReadableAndDeletableButCannotBeSavedAgain() throws Exception {
+		String url = createLeisureExpense();
+		jdbc.update("UPDATE transactions SET transaction_date = DATE '1899-12-31' WHERE CAST(id AS text) = ?",
+				url.substring(url.lastIndexOf('/') + 1));
+
+		mockMvc.perform(get(url)).andExpect(status().isOk()).andExpect(jsonPath("$.date").value("1899-12-31"));
+		update(url, body("EXPENSE", "10.00", "LEISURE", "Cine", "1899-12-31")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_DATE"));
+		mockMvc.perform(delete(url)).andExpect(status().isNoContent());
+	}
 }

@@ -20,7 +20,8 @@ class DomainExceptionsTest {
                 Arguments.of(new InvalidCategoryNameException("m"), "VALIDATION_ERROR", ErrorKind.VALIDATION),
                 Arguments.of(new InvalidAmountException("m"), "INVALID_AMOUNT", ErrorKind.VALIDATION),
                 Arguments.of(new InvalidDescriptionException("m"), "INVALID_DESCRIPTION", ErrorKind.VALIDATION),
-                Arguments.of(new InvalidPeriodException("m"), "INVALID_PERIOD", ErrorKind.VALIDATION));
+                Arguments.of(new InvalidPeriodException("m"), "INVALID_PERIOD", ErrorKind.VALIDATION),
+                Arguments.of(new InvalidTransactionDateException("m"), "INVALID_DATE", ErrorKind.VALIDATION));
     }
 
     @ParameterizedTest
