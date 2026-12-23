@@ -264,6 +264,81 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/transactions/{id}:
+    get:
+      tags:
+        - Transactions
+      operationId: getTransaction
+      summary: Get a transaction
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags:
+        - Transactions
+      operationId: updateTransaction
+      summary: Replace the data of a transaction
+      description: >
+        All fields are required. id and createdAt are kept. Fails with 404
+        TRANSACTION_NOT_FOUND if the transaction does not exist, or CATEGORY_NOT_FOUND
+        if the category does not exist for the type.
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTransactionRequest'
+            examples:
+              expense:
+                value:
+                  type: EXPENSE
+                  amount: 142.30
+                  categoryCode: GROCERIES
+                  description: Compra Mercadona
+                  date: '2026-12-11'
+      responses:
+        '200':
+          description: Transaction updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Transactions
+      operationId: deleteTransaction
+      summary: Delete a transaction
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '204':
+          description: Transaction deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   parameters:
     YearMonth:
@@ -312,6 +387,13 @@ components:
         type: string
         minLength: 1
         maxLength: 32
+    TransactionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     Page:
       name: page
       in: query
@@ -357,7 +439,7 @@ components:
                   - field: amount
                     message: must be greater than or equal to 0.01
     NotFound:
-      description: Category not found (code CATEGORY_NOT_FOUND), whether addressed by path or referenced in the request body
+      description: Resource not found (code CATEGORY_NOT_FOUND or TRANSACTION_NOT_FOUND), whether addressed by path or referenced in the request body
       content:
         application/problem+json:
           schema:
@@ -371,6 +453,14 @@ components:
                 detail: No EXPENSE category with code 3f2b8c1d9e7a4b6c8d0e1f2a3b4c5d6e
                 code: CATEGORY_NOT_FOUND
                 instance: /api/v1/categories/EXPENSE/3f2b8c1d9e7a4b6c8d0e1f2a3b4c5d6e
+            transactionNotFound:
+              value:
+                type: about:blank
+                title: Transaction not found
+                status: 404
+                detail: No transaction with id 0b7d4c11-3f7e-4a0b-8c2d-6a9e5b1f0e29
+                code: TRANSACTION_NOT_FOUND
+                instance: /api/v1/transactions/0b7d4c11-3f7e-4a0b-8c2d-6a9e5b1f0e29
     Conflict:
       description: Conflict with the current state (code CATEGORY_ALREADY_EXISTS or CATEGORY_IN_USE)
       content:
@@ -449,6 +539,32 @@ components:
           type: string
           format: date
           description: If omitted, today (Europe/Madrid).
+    UpdateTransactionRequest:
+      type: object
+      required:
+        - type
+        - amount
+        - categoryCode
+        - description
+        - date
+      properties:
+        type:
+          $ref: '#/components/schemas/TransactionType'
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 999999999.99
+        categoryCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+        description:
+          type: string
+          minLength: 1
+          maxLength: 60
+        date:
+          type: string
+          format: date
     CategoryRef:
       type: object
       required: [code, name, color]
@@ -667,7 +783,7 @@ components:
           type: string
         code:
           type: string
-          description: Stable error code (VALIDATION_ERROR, INVALID_PERIOD, INVALID_AMOUNT, INVALID_DESCRIPTION, CATEGORY_NOT_FOUND, CATEGORY_ALREADY_EXISTS, CATEGORY_IN_USE, INTERNAL_ERROR).
+          description: Stable error code (VALIDATION_ERROR, INVALID_PERIOD, INVALID_AMOUNT, INVALID_DESCRIPTION, CATEGORY_NOT_FOUND, CATEGORY_ALREADY_EXISTS, CATEGORY_IN_USE, TRANSACTION_NOT_FOUND, INTERNAL_ERROR).
         errors:
           type: array
           items:

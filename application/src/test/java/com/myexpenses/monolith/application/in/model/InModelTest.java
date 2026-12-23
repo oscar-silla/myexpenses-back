@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import com.myexpenses.monolith.application.common.pagination.PageQuery;
 import com.myexpenses.monolith.application.common.pagination.PageResult;
+import com.myexpenses.monolith.domain.transaction.TransactionId;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,5 +78,25 @@ class InModelTest {
 		CategoryBreakdownResult result = new CategoryBreakdownResult(RANGE, source);
 		source.add(null);
 		assertThat(result.breakdowns()).isEmpty();
+	}
+
+	@Test
+	void updateCommandRejectsEveryNullIncludingDate() {
+		TransactionId id = TransactionId.newId();
+		TransactionType type = TransactionType.EXPENSE;
+		assertThat(new UpdateTransactionCommand(id, type, AMOUNT, CODE, DESCRIPTION, DATE).id()).isEqualTo(id);
+		assertThatNullPointerException().isThrownBy(
+				() -> new UpdateTransactionCommand(null, type, AMOUNT, CODE, DESCRIPTION, DATE)).withMessage("id");
+		assertThatNullPointerException().isThrownBy(
+				() -> new UpdateTransactionCommand(id, null, AMOUNT, CODE, DESCRIPTION, DATE)).withMessage("type");
+		assertThatNullPointerException().isThrownBy(
+				() -> new UpdateTransactionCommand(id, type, null, CODE, DESCRIPTION, DATE)).withMessage("amount");
+		assertThatNullPointerException().isThrownBy(
+				() -> new UpdateTransactionCommand(id, type, AMOUNT, null, DESCRIPTION, DATE))
+				.withMessage("categoryCode");
+		assertThatNullPointerException().isThrownBy(
+				() -> new UpdateTransactionCommand(id, type, AMOUNT, CODE, null, DATE)).withMessage("description");
+		assertThatNullPointerException().isThrownBy(
+				() -> new UpdateTransactionCommand(id, type, AMOUNT, CODE, DESCRIPTION, null)).withMessage("date");
 	}
 }

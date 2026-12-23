@@ -2,6 +2,7 @@ package com.myexpenses.monolith.infrastructure.persistence.repository;
 
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import com.myexpenses.monolith.infrastructure.persistence.entity.TransactionEntity;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -41,4 +42,24 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
     @Modifying
     @Query("delete from TransactionEntity t where t.categoryCode = :code and t.type = :type")
     int deleteByCategory(@Param("code") String code, @Param("type") TransactionType type);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update TransactionEntity t
+            set t.type = :type, t.amount = :amount, t.currency = :currency,
+                t.categoryCode = :categoryCode, t.description = :description, t.date = :date
+            where t.id = :id
+            """)
+    int updateById(
+            @Param("id") UUID id,
+            @Param("type") TransactionType type,
+            @Param("amount") BigDecimal amount,
+            @Param("currency") String currency,
+            @Param("categoryCode") String categoryCode,
+            @Param("description") String description,
+            @Param("date") LocalDate date);
+
+    @Modifying
+    @Query("delete from TransactionEntity t where t.id = :id")
+    int deleteByTransactionId(@Param("id") UUID id);
 }

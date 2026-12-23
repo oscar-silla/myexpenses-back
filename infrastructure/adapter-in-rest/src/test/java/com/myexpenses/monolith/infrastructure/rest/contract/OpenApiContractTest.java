@@ -39,8 +39,9 @@ class OpenApiContractTest {
 			Set.of("get", "put", "post", "delete", "patch", "head", "options", "trace");
 	private static final Set<String> PLANNED_ERROR_CODES = Set.of(
 			"VALIDATION_ERROR", "INVALID_PERIOD", "INVALID_AMOUNT", "INVALID_DESCRIPTION",
-			"CATEGORY_NOT_FOUND", "CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "INTERNAL_ERROR");
+			"CATEGORY_NOT_FOUND", "CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "TRANSACTION_NOT_FOUND", "INTERNAL_ERROR");
 	private static final String CATEGORY_ITEM_PATH = "/api/v1/categories/{type}/{code}";
+	private static final String TRANSACTION_ITEM_PATH = "/api/v1/transactions/{id}";
 
 	/** Operaciones esperadas (plan 4.1). */
 	record Expected(String operationId, String method, String path, String tag) {
@@ -54,12 +55,15 @@ class OpenApiContractTest {
 			new Expected("deleteCategory", "delete", "/api/v1/categories/{type}/{code}", "Categories"),
 			new Expected("createTransaction", "post", "/api/v1/transactions", "Transactions"),
 			new Expected("listTransactions", "get", "/api/v1/transactions", "Transactions"),
+			new Expected("getTransaction", "get", "/api/v1/transactions/{id}", "Transactions"),
+			new Expected("updateTransaction", "put", "/api/v1/transactions/{id}", "Transactions"),
+			new Expected("deleteTransaction", "delete", "/api/v1/transactions/{id}", "Transactions"),
 			new Expected("getPeriodSummary", "get", "/api/v1/transactions/summary", "Statistics"),
 			new Expected("getCategoryBreakdown", "get", "/api/v1/transactions/by-category", "Statistics"));
 
 	private static final List<String> PATHS = List.of(
 			"/api/v1/ping", "/api/v1/categories", "/api/v1/categories/{type}/{code}", "/api/v1/transactions",
-			"/api/v1/transactions/summary", "/api/v1/transactions/by-category");
+			"/api/v1/transactions/summary", "/api/v1/transactions/by-category", "/api/v1/transactions/{id}");
 
 	private static Map<String, Object> spec;
 	private static String rawText;
@@ -77,7 +81,6 @@ class OpenApiContractTest {
 
 	@Test
 	void exposesExactlyTheExpectedPaths() {
-		// Sin /transactions/{id}: PUT/DELETE quedan fuera del MVP (decision P11).
 		assertThat(asMap(spec.get("paths"), "paths").keySet())
 				.containsExactlyInAnyOrderElementsOf(PATHS);
 	}
@@ -108,16 +111,60 @@ class OpenApiContractTest {
 	}
 
 	@Test
-	void updateAndDeleteExistOnlyForCategories() {
+	void updateAndDeleteExistOnlyOnItemPaths() {
 		for (String path : PATHS) {
-			assertThat(methodsOf(path)).as("metodos de %s", path).doesNotContain("put");
-			if (!path.equals(CATEGORY_ITEM_PATH)) {
+			if (!path.equals(TRANSACTION_ITEM_PATH)) {
+				assertThat(methodsOf(path)).as("metodos de %s", path).doesNotContain("put");
+			}
+			if (!path.equals(CATEGORY_ITEM_PATH) && !path.equals(TRANSACTION_ITEM_PATH)) {
 				assertThat(methodsOf(path)).as("metodos de %s", path).doesNotContain("patch", "delete");
 			}
 		}
 		assertThat(methodsOf("/api/v1/transactions")).containsExactlyInAnyOrder("get", "post");
 		assertThat(methodsOf("/api/v1/categories")).containsExactlyInAnyOrder("get", "post");
 		assertThat(methodsOf(CATEGORY_ITEM_PATH)).containsExactlyInAnyOrder("delete", "patch");
+		assertThat(methodsOf(TRANSACTION_ITEM_PATH)).containsExactlyInAnyOrder("get", "put", "delete");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"get", "put", "delete"})
+	void transactionItemIdIsARequiredUuidPathParameter(String method) {
+		Map<String, Object> id = param(TRANSACTION_ITEM_PATH, method, "id");
+		assertThat(id.get("in")).isEqualTo("path");
+		assertThat(isRequired(id)).isTrue();
+		assertThat(paramSchema(TRANSACTION_ITEM_PATH, method, "id").get("type")).isEqualTo("string");
+		assertThat(paramSchema(TRANSACTION_ITEM_PATH, method, "id").get("format")).isEqualTo("uuid");
+		Map<String, Object> responses = asMap(operation(TRANSACTION_ITEM_PATH, method).get("responses"), "r");
+		assertThat(asMap(responses.get("404"), "404").get("$ref")).isEqualTo("#/components/responses/NotFound");
+	}
+
+	@Test
+	void deleteTransactionReturns204WithoutBody() {
+		assertThat(response(TRANSACTION_ITEM_PATH, "delete", "204")).doesNotContainKey("content");
+	}
+
+	@Test
+	void updateTransactionBodyIsRequiredAndAllFieldsAreRequiredWithSameLimitsAsCreation() {
+		Map<String, Object> body = asMap(operation(TRANSACTION_ITEM_PATH, "put").get("requestBody"), "requestBody");
+		assertThat(body.get("required")).isEqualTo(true);
+		assertThat(contentSchemaRef(body, JSON)).isEqualTo("#/components/schemas/UpdateTransactionRequest");
+		assertThat(requiredOf(schema("UpdateTransactionRequest")))
+				.containsExactlyInAnyOrder("type", "amount", "categoryCode", "description", "date");
+		assertThat(enumOf(property("UpdateTransactionRequest", "type"))).containsExactly("INCOME", "EXPENSE");
+		assertThat(number(property("UpdateTransactionRequest", "amount").get("minimum"))).isEqualTo(0.01);
+		assertThat(number(property("UpdateTransactionRequest", "amount").get("maximum"))).isEqualTo(999999999.99);
+		assertThat(number(property("UpdateTransactionRequest", "categoryCode").get("minLength"))).isEqualTo(1);
+		assertThat(number(property("UpdateTransactionRequest", "categoryCode").get("maxLength"))).isEqualTo(32);
+		assertThat(number(property("UpdateTransactionRequest", "description").get("minLength"))).isEqualTo(1);
+		assertThat(number(property("UpdateTransactionRequest", "description").get("maxLength"))).isEqualTo(60);
+		assertThat(property("UpdateTransactionRequest", "date").get("format")).isEqualTo("date");
+	}
+
+	@Test
+	void notFoundResponseMentionsTransactionNotFound() {
+		Map<String, Object> notFound = asMap(lookup("#/components/responses/NotFound"), "NotFound");
+		assertThat(String.valueOf(notFound.get("description"))).contains("TRANSACTION_NOT_FOUND");
+		assertThat(String.valueOf(property("Problem", "code").get("description"))).contains("TRANSACTION_NOT_FOUND");
 	}
 
 	@Test
@@ -515,12 +562,12 @@ class OpenApiContractTest {
 		}
 		assertThat(used).isNotEmpty().isSubsetOf(PLANNED_ERROR_CODES);
 		assertThat(used).containsAll(List.of("VALIDATION_ERROR", "INVALID_PERIOD", "CATEGORY_NOT_FOUND",
-				"CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "INTERNAL_ERROR"));
+				"CATEGORY_ALREADY_EXISTS", "CATEGORY_IN_USE", "TRANSACTION_NOT_FOUND", "INTERNAL_ERROR"));
 	}
 
 	@Test
 	void forbiddenErrorCodesAreAbsent() {
-		assertThat(rawText).doesNotContain("CATEGORY_TYPE_MISMATCH", "TRANSACTION_NOT_FOUND");
+		assertThat(rawText).doesNotContain("CATEGORY_TYPE_MISMATCH");
 	}
 
 	// ---------------------------------------------------------------- codigo generado (opcional)
@@ -550,6 +597,8 @@ class OpenApiContractTest {
 				Arguments.of("post", "/api/v1/transactions", "201", "TransactionResponse"),
 				Arguments.of("get", "/api/v1/transactions", "200", "TransactionPageResponse"),
 				Arguments.of("get", "/api/v1/transactions/summary", "200", "PeriodSummaryResponse"),
+				Arguments.of("get", "/api/v1/transactions/{id}", "200", "TransactionResponse"),
+				Arguments.of("put", "/api/v1/transactions/{id}", "200", "TransactionResponse"),
 				Arguments.of("get", "/api/v1/transactions/by-category", "200", "CategoryBreakdownResponse"));
 	}
 
@@ -577,6 +626,9 @@ class OpenApiContractTest {
 				Arguments.of("post", "/api/v1/transactions", List.of("400", "404", "500")),
 				Arguments.of("get", "/api/v1/transactions", List.of("400", "500")),
 				Arguments.of("get", "/api/v1/transactions/summary", List.of("400", "500")),
+				Arguments.of("get", "/api/v1/transactions/{id}", List.of("400", "404", "500")),
+				Arguments.of("put", "/api/v1/transactions/{id}", List.of("400", "404", "500")),
+				Arguments.of("delete", "/api/v1/transactions/{id}", List.of("400", "404", "500")),
 				Arguments.of("get", "/api/v1/transactions/by-category", List.of("400", "500")));
 	}
 

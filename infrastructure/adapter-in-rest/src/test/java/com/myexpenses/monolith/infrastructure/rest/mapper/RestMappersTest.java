@@ -94,4 +94,26 @@ class RestMappersTest {
 		assertThat(statsMapper.toBreakdownQuery(null, null, null, DTO_INCOME).type())
 				.isEqualTo(TransactionType.INCOME);
 	}
+
+	@Test
+	void updateRequestMapsToCommandWithAllFields() {
+		java.util.UUID id = java.util.UUID.randomUUID();
+		var request = new com.myexpenses.monolith.infrastructure.rest.dto.UpdateTransactionRequest(
+				DTO_INCOME, new BigDecimal("1.5"), "FREELANCE", "x", LocalDate.of(2026, 11, 30));
+		var command = txMapper.toCommand(id, request);
+		assertThat(command.id().value()).isEqualTo(id);
+		assertThat(command.type()).isEqualTo(TransactionType.INCOME);
+		assertThat(command.amount()).isEqualTo(Money.eur(new BigDecimal("1.50")));
+		assertThat(command.categoryCode().value()).isEqualTo("FREELANCE");
+		assertThat(command.description().value()).isEqualTo("x");
+		assertThat(command.date()).isEqualTo(LocalDate.of(2026, 11, 30));
+	}
+
+	@Test
+	void updateRequestWithBlankCategoryThrowsInvalidRequest() {
+		var request = new com.myexpenses.monolith.infrastructure.rest.dto.UpdateTransactionRequest(
+				DTO_INCOME, BigDecimal.ONE, "  ", "x", LocalDate.of(2026, 12, 1));
+		assertThatThrownBy(() -> txMapper.toCommand(java.util.UUID.randomUUID(), request))
+				.isInstanceOf(InvalidRequestException.class);
+	}
 }

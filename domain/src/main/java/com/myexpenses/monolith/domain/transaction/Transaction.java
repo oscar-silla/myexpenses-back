@@ -1,5 +1,6 @@
 package com.myexpenses.monolith.domain.transaction;
 
+import com.myexpenses.monolith.domain.category.Category;
 import com.myexpenses.monolith.domain.category.CategoryCode;
 import com.myexpenses.monolith.domain.category.CategoryKey;
 import com.myexpenses.monolith.domain.exception.InvalidAmountException;
@@ -28,6 +29,12 @@ public record Transaction(
         if (!amount.isPositive()) {
             throw new InvalidAmountException("Amount must be greater than zero");
         }
+    }
+
+    public Transaction edit(Category category, Money amount, Description description, LocalDate date) {
+        Objects.requireNonNull(category, "category");
+        return new Transaction(
+                id, category.key().type(), amount, category.key().code(), description, date, createdAt);
     }
 
     public CategoryKey categoryKey() {

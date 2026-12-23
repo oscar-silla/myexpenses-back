@@ -9,6 +9,9 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -30,6 +33,9 @@ import com.myexpenses.monolith.application.in.port.ListTransactionsInputPort;
 import com.myexpenses.monolith.domain.exception.CategoryNotFoundException;
 import com.myexpenses.monolith.domain.exception.CategoryTypeMismatchException;
 import com.myexpenses.monolith.domain.exception.InvalidPeriodException;
+import com.myexpenses.monolith.domain.exception.TransactionNotFoundException;
+import com.myexpenses.monolith.application.in.model.UpdateTransactionCommand;
+import com.myexpenses.monolith.domain.transaction.TransactionId;
 import com.myexpenses.monolith.domain.period.DateRange;
 import com.myexpenses.monolith.domain.transaction.TransactionType;
 import com.myexpenses.monolith.infrastructure.rest.Fixtures;
@@ -71,6 +77,13 @@ class TransactionControllerTest {
 
 	@MockitoBean
 	private ListTransactionsInputPort listTransactions;
+
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.GetTransactionInputPort getTransaction;
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.UpdateTransactionInputPort updateTransaction;
+	@MockitoBean
+	private com.myexpenses.monolith.application.in.port.DeleteTransactionInputPort deleteTransaction;
 
 	@BeforeEach
 	void setUp() {
@@ -413,5 +426,168 @@ class TransactionControllerTest {
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
 				.andExpect(content().string(not(containsString("boom internal"))));
+	}
+
+	private static final String ITEM = URL + "/" + Fixtures.TX_ID;
+	private static final TransactionId ID = new TransactionId(Fixtures.TX_ID);
+	private static final String VALID_UPDATE =
+			body("EXPENSE", "142.30", "GROCERIES", "Compra Mercadona", "2026-12-11");
+
+	private ResultActions putJson(String url, String json) throws Exception {
+		return mockMvc.perform(put(url).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	private void expectNotFound(ResultActions result) throws Exception {
+		result.andExpect(status().isNotFound())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.code").value("TRANSACTION_NOT_FOUND"))
+				.andExpect(jsonPath("$.instance").value(ITEM));
+	}
+
+	@Test
+	void getByIdReturns200WithTransaction() throws Exception {
+		when(getTransaction.get(ID)).thenReturn(Fixtures.expenseView());
+		mockMvc.perform(get(ITEM))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(Fixtures.TX_ID.toString()))
+				.andExpect(jsonPath("$.type").value("EXPENSE"))
+				.andExpect(jsonPath("$.amount").value(142.30))
+				.andExpect(jsonPath("$.signedAmount").value(-142.30))
+				.andExpect(jsonPath("$.description").value("Compra Mercadona"))
+				.andExpect(jsonPath("$.date").value("2026-12-11"))
+				.andExpect(jsonPath("$.category.code").value("GROCERIES"))
+				.andExpect(jsonPath("$.createdAt").exists());
+	}
+
+	@Test
+	void getUnknownIdReturns404TransactionNotFound() throws Exception {
+		when(getTransaction.get(ID)).thenThrow(new TransactionNotFoundException("Transaction not found"));
+		expectNotFound(mockMvc.perform(get(ITEM)));
+	}
+
+	@Test
+	void updateReturns200AndPassesCommandToInputPort() throws Exception {
+		when(updateTransaction.update(any())).thenReturn(Fixtures.expenseView());
+		putJson(ITEM, VALID_UPDATE)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(Fixtures.TX_ID.toString()))
+				.andExpect(jsonPath("$.signedAmount").value(-142.30));
+
+		ArgumentCaptor<UpdateTransactionCommand> captor = ArgumentCaptor.forClass(UpdateTransactionCommand.class);
+		verify(updateTransaction).update(captor.capture());
+		UpdateTransactionCommand command = captor.getValue();
+		assertThat(command.id()).isEqualTo(ID);
+		assertThat(command.type()).isEqualTo(TransactionType.EXPENSE);
+		assertThat(command.amount().amount()).isEqualByComparingTo("142.30");
+		assertThat(command.categoryCode().value()).isEqualTo("GROCERIES");
+		assertThat(command.description().value()).isEqualTo("Compra Mercadona");
+		assertThat(command.date()).isEqualTo(LocalDate.of(2026, 12, 11));
+	}
+
+	@Test
+	void updateUnknownIdReturns404TransactionNotFound() throws Exception {
+		when(updateTransaction.update(any())).thenThrow(new TransactionNotFoundException("Transaction not found"));
+		expectNotFound(putJson(ITEM, VALID_UPDATE));
+	}
+
+	@Test
+	void updateWithUnknownCategoryReturns404CategoryNotFound() throws Exception {
+		when(updateTransaction.update(any())).thenThrow(new CategoryNotFoundException("No category"));
+		putJson(ITEM, VALID_UPDATE)
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
+	}
+
+	@Test
+	void updateWithEmptyObjectReportsAllFiveRequiredFields() throws Exception {
+		putJson(ITEM, "{}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.errors[*].field")
+						.value(containsInAnyOrder("type", "amount", "categoryCode", "description", "date")));
+		verifyNoInteractions(updateTransaction);
+	}
+
+	static Stream<String[]> invalidUpdateBodies() {
+		return Stream.concat(invalidBodies().map(c -> new String[] {c[0], c[1],
+				c[2].substring(0, c[2].length() - 1) + ",\"date\":\"2026-12-11\"}"}), Stream.of(
+				new String[] {"type missing", "type", body(null, "1", "GROCERIES", "d", "2026-12-11")},
+				new String[] {"amount missing", "amount", body("EXPENSE", null, "GROCERIES", "d", "2026-12-11")},
+				new String[] {"category missing", "categoryCode", body("EXPENSE", "1", null, "d", "2026-12-11")},
+				new String[] {"description missing", "description", body("EXPENSE", "1", "GROCERIES", null, "2026-12-11")},
+				new String[] {"date missing", "date", body("EXPENSE", "1", "GROCERIES", "d", null)},
+				new String[] {"category blank", "categoryCode", body("EXPENSE", "1", "   ", "d", "2026-12-11")}));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("invalidUpdateBodies")
+	void updateWithInvalidFieldReturns400WithFieldError(String name, String field, String json) throws Exception {
+		putJson(ITEM, json)
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.errors[*].field").value(hasItem(field)));
+		verifyNoInteractions(updateTransaction);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"TRANSFER", "expense"})
+	void updateWithInvalidTypeReturns400(String type) throws Exception {
+		putJson(ITEM, body(type, "1", "GROCERIES", "d", "2026-12-11"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+		verifyNoInteractions(updateTransaction);
+	}
+
+	@Test
+	void updateWithInvalidDateOrMissingBodyReturns400() throws Exception {
+		putJson(ITEM, body("EXPENSE", "1", "GROCERIES", "d", "2026-13-45"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+		mockMvc.perform(put(ITEM).contentType(MediaType.APPLICATION_JSON))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+		verifyNoInteractions(updateTransaction);
+	}
+
+	@Test
+	void updateWithTooManyDecimalsReturnsInvalidAmount() throws Exception {
+		putJson(ITEM, body("EXPENSE", "0.011", "GROCERIES", "d", "2026-12-11"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_AMOUNT"));
+		verifyNoInteractions(updateTransaction);
+	}
+
+	@Test
+	void updateWithBlankDescriptionReturnsInvalidDescription() throws Exception {
+		putJson(ITEM, body("EXPENSE", "1", "GROCERIES", "   ", "2026-12-11"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_DESCRIPTION"));
+		verifyNoInteractions(updateTransaction);
+	}
+
+	@Test
+	void deleteReturns204WithoutBody() throws Exception {
+		mockMvc.perform(delete(ITEM)).andExpect(status().isNoContent()).andExpect(content().string(""));
+		verify(deleteTransaction).delete(ID);
+	}
+
+	@Test
+	void deleteUnknownIdReturns404TransactionNotFound() throws Exception {
+		doThrow(new TransactionNotFoundException("Transaction not found")).when(deleteTransaction).delete(ID);
+		expectNotFound(mockMvc.perform(delete(ITEM)));
+	}
+
+	@Test
+	void nonUuidIdReturns400WithIdFieldErrorOnTheThreeOperations() throws Exception {
+		for (ResultActions result : List.of(mockMvc.perform(get(URL + "/abc")),
+				putJson(URL + "/abc", VALID_UPDATE), mockMvc.perform(delete(URL + "/abc")))) {
+			result.andExpect(status().isBadRequest())
+					.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+					.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+					.andExpect(jsonPath("$.errors[*].field").value(hasItem("id")));
+		}
+		verifyNoInteractions(getTransaction, updateTransaction, deleteTransaction);
 	}
 }
