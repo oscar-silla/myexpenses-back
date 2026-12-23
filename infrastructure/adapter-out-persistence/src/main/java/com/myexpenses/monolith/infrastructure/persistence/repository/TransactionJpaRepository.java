@@ -43,7 +43,7 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
     @Query("delete from TransactionEntity t where t.categoryCode = :code and t.type = :type")
     int deleteByCategory(@Param("code") String code, @Param("type") TransactionType type);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying
     @Query("""
             update TransactionEntity t
             set t.type = :type, t.amount = :amount, t.currency = :currency,

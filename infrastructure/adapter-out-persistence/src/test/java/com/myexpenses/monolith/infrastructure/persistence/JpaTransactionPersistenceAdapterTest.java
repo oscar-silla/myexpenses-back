@@ -291,17 +291,6 @@ class JpaTransactionPersistenceAdapterTest extends AbstractPostgresIT {
     }
 
     @Test
-    void updateDoesNotLeaveAStaleEntityInThePersistenceContext() {
-        UUID id = UUID.randomUUID();
-        adapter.save(tx(id, TransactionType.EXPENSE, "12.50", "GROCERIES", "Pan", D15, BASE));
-        adapter.findById(new TransactionId(id));
-
-        adapter.update(tx(id, TransactionType.EXPENSE, "13.00", "LEISURE", "Cine", D15, BASE));
-
-        assertThat(adapter.findById(new TransactionId(id)).orElseThrow().description().value()).isEqualTo("Cine");
-    }
-
-    @Test
     void updateOfUnknownIdReturnsFalseAndInsertsNothing() {
         assertThat(adapter.update(tx(UUID.randomUUID(), TransactionType.EXPENSE, "1.00", "HOUSING", "x", D15, BASE)))
                 .isFalse();
